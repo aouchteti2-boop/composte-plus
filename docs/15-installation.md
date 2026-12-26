@@ -37,7 +37,7 @@ Pour repartir d'une démonstration neuve : `npm run seed -- --reset --force`. **
 
 **Avec Android Studio** : ouvrez le dossier `android`, puis lancez l'application. L'émulateur joint l'API locale automatiquement.
 
-**Avec GitHub Actions** : envoyez le projet sur GitHub. L'onglet **Actions** compile l'APK, à télécharger sous le nom `composte-plus-apk`.
+**Avec GitHub Actions** : envoyez le projet sur GitHub. Le workflow **Essai Android** compile l'APK, l'essaie sur un émulateur, puis le publie dans la page **Releases** du dépôt.
 
 **Sur un vrai téléphone, avec un serveur local** :
 

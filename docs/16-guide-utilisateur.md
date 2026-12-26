@@ -10,6 +10,8 @@
 
 Vous pouvez modifier ou annuler une déclaration tant que sa collecte n'est pas demandée, et annuler une demande tant que l'agent n'a pas commencé.
 
+![Écrans Android](captures/android.png)
+
 ## Bénéficiaire (Android)
 
 Inscrivez-vous comme **Agriculteur**. L'onglet **Compost** affiche le stock de chaque centre et les remises enregistrées à votre nom.

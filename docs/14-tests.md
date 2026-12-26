@@ -7,12 +7,12 @@ Résultats obtenus le 26/12/2026 avec Node.js 22 et PostgreSQL 16.
 | API et règles métier | Vitest, Supertest, vrai PostgreSQL | **50 tests réussis sur 50** |
 | Parcours complet en 10 étapes | Playwright, base vierge | **Réussi**, sans erreur technique |
 | Couche réseau Android | Compilateur Kotlin, exécution contre l'API réelle | **29 vérifications réussies sur 29** |
-| Écrans Android | Analyse par le compilateur Kotlin avec des signatures Android simplifiées | Aucune erreur |
+| Application Android | GitHub Actions, émulateur Android 14 relié à l'API réelle | **Réussi** : connexion, déclaration, demande de collecte, 17 écrans parcourus, aucun plantage |
 | Affichage web | 1360 px et 390 px | Aucun débordement horizontal sur les pages contrôlées |
 
 ## Non exécuté
 
-- **Compilation de l'APK et essai sur un téléphone.** Les serveurs de Google n'étaient pas accessibles depuis l'environnement de développement. Le workflow GitHub Actions fourni réalise cette compilation.
+- **Essai sur un vrai téléphone**, en particulier l'appareil photo et la galerie, qui ne font pas partie de l'essai automatique.
 - **Construction de l'image Docker, déploiement et envoi réel d'un e-mail.**
 
 ## Couverture demandée par le cahier des charges

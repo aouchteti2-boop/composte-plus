@@ -9,7 +9,7 @@
 
 ## À faire avant la soutenance
 
-1. Compiler l'APK (GitHub Actions ou Android Studio) et **l'essayer sur un téléphone**. Des corrections mineures sont possibles à la première compilation.
+1. **Essayer l'APK sur un téléphone**, surtout l'ajout de photo. Il est déjà compilé et essayé sur un émulateur.
 2. Compléter l'[analyse de l'existant](06-analyse-existant.md) avec vos observations.
 3. Déployer le serveur, ou prévoir un ordinateur sur le même Wi-Fi que le téléphone.
 4. Configurer un serveur SMTP pour envoyer les codes de récupération.
