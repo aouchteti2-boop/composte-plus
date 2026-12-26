@@ -53,21 +53,23 @@ fun CollectionCard(c: CollectionRequest, onClick: () -> Unit) = Panel(onClick = 
         else -> "Souhaitée le ${formatDate(c.preferredDate)}"
     })
     Muted("${plural(c.declarationsCount, "déclaration")}, ${formatKg(c.estimatedKg)} estimés")
+    CollectionProgress(c.status)
 }
 
 @Composable
 fun CollectionsScreen(vm: AppViewModel, go: (String) -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    Column(Modifier.fillMaxSize()) {
-        ScreenTitle("Collectes", action = { Bell(vm, go) })
-        TabRow(selectedTabIndex = tab) {
+    Box(Modifier.fillMaxSize()) { Column(Modifier.fillMaxSize()) {
+        ScreenTitle("Collectes", action = { Bell(vm, go = go) })
+        TabRow(selectedTabIndex = tab, modifier = Modifier.padding(bottom = 14.dp), containerColor = Brume) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("En cours") })
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Historique complet") })
         }
-        Column(Modifier.padding(16.dp)) { PrimaryButton("Demander une collecte") { go("nouvelle-collecte") } }
         PagedList(vm, tab, { EmptyState(if (tab == 0) "Aucune collecte en cours" else "Aucune demande", "Demandez la collecte des déchets que vous avez déclarés.") }, { vm.api.collections(it, if (tab == 0) true else null) }) { c: CollectionRequest ->
             CollectionCard(c) { go("collecte/${c.id}") }
         }
+    }
+        AddButton("Demander", Modifier.align(Alignment.BottomEnd)) { go("nouvelle-collecte") }
     }
 }
 
@@ -79,7 +81,7 @@ fun CollectionScreen(vm: AppViewModel, id: Int, onBack: () -> Unit, go: (String)
     Screen(reference("COL", id), onBack) {
         ResourceView(resource) { c ->
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row { StatusTag(c.status, COLLECTION_STATUS) }
+                Panel { Row { StatusTag(c.status, COLLECTION_STATUS) }; CollectionProgress(c.status) }
                 Panel {
                     if (c.collectedOn != null) { Fact("Quantité collectée", formatKg(c.collectedKg)); Fact("Collectée le", formatDate(c.collectedOn)) }
                     else { Fact("Date souhaitée", formatDate(c.preferredDate)); Fact("Date prévue", c.scheduledOn?.let(::formatDate) ?: "À confirmer") }
@@ -136,8 +138,9 @@ private fun CollectionForm(vm: AppViewModel, user: User, available: List<Declara
             available.forEach { d ->
                 val on = d.id in chosen
                 Row(Modifier.fillMaxWidth().toggleable(value = on, role = Role.Checkbox) { chosen = if (on) chosen - d.id else chosen + d.id }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = on, onCheckedChange = null, modifier = Modifier.padding(end = 12.dp))
-                    Column { Text(d.category, style = MaterialTheme.typography.labelLarge); Muted("${formatKg(d.estimatedKg)}, ${reference("DEC", d.id)}") }
+                    CategoryTile(d.category)
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) { Text(d.category, style = MaterialTheme.typography.labelLarge); Muted("${formatKg(d.estimatedKg)}, ${reference("DEC", d.id)}") }
+                    Checkbox(checked = on, onCheckedChange = null)
                 }
             }
         }

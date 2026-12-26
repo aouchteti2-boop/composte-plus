@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { get } from '../api';
+import { Category } from '../art';
 import { useCan, useMe } from '../App';
 import { plural } from '../format';
 import { Active, Button, Form, Modal, PageHead, Query, Table, Tabs, useAction, useFilters } from '../ui';
@@ -16,7 +17,7 @@ function Profile() {
 }
 function Categories() {
   const [e, setE] = useState<any>(null); const q = useQuery({ queryKey: ['categories', 'all'], queryFn: () => get<any[]>('/categories?all=true') }); const act = useAction({ done: 'Catégorie enregistrée.', after: () => setE(null) }); const close = () => { setE(null); act.reset(); };
-  return <><div className="filters"><Button onClick={() => setE({ is_active: true })}>Ajouter une catégorie</Button></div><Query q={q}>{(rows) => <section className="panel flush"><Table rows={rows} onRow={setE} cols={[{ h: 'Libellé', c: (r) => r.label }, { h: 'Description', c: (r) => r.description }, { h: 'Consigne de tri', c: (r) => r.guidance }, { h: 'État', c: (r) => <Active on={r.is_active} /> }]} /></section>}</Query>
+  return <><div className="filters"><Button onClick={() => setE({ is_active: true })}>Ajouter une catégorie</Button></div><Query q={q}>{(rows) => <section className="panel flush"><Table rows={rows} onRow={setE} cols={[{ h: 'Libellé', c: (r) => <Category label={r.label} /> }, { h: 'Description', c: (r) => r.description }, { h: 'Consigne de tri', c: (r) => r.guidance }, { h: 'État', c: (r) => <Active on={r.is_active} /> }]} /></section>}</Query>
     {e && <Modal title={e.id ? 'Modifier la catégorie' : 'Ajouter une catégorie'} onClose={close}><Form initial={e} submit="Enregistrer" busy={act.busy} error={act.error} onCancel={close} onSubmit={(v) => act.run(e.id ? 'PUT' : 'POST', '/categories' + (e.id ? `/${e.id}` : ''), v)} fields={[{ k: 'label', label: 'Libellé', required: true, full: true }, { k: 'description', label: 'Description', type: 'textarea', rows: 2 }, { k: 'guidance', label: 'Consigne de tri', type: 'textarea', rows: 2, hint: 'Affichée au producteur lors de sa déclaration.' }, { k: 'is_active', label: 'Catégorie proposée aux producteurs', type: 'check' }]} /></Modal>}</>;
 }
 function Announce() {

@@ -1,5 +1,19 @@
 package tn.composteplus.app.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import tn.composteplus.app.R
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -61,7 +75,7 @@ fun <T> PagedList(vm: AppViewModel, key: Any?, empty: @Composable () -> Unit, lo
         all.flatMap { it.items } to all.last().total
     }
     ResourceView(resource) { (list, total) ->
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (list.isEmpty()) item { empty() }
             items(list) { card(it) }
             if (list.size < total) item { SecondaryButton("Afficher la suite") { pages++ } }
@@ -71,22 +85,27 @@ fun <T> PagedList(vm: AppViewModel, key: Any?, empty: @Composable () -> Unit, lo
 
 @Composable
 fun DeclarationsScreen(vm: AppViewModel, go: (String) -> Unit) {
-    Column(Modifier.fillMaxSize()) {
-        ScreenTitle("Déclarations", action = { Bell(vm, go) })
+    Box(Modifier.fillMaxSize()) { Column(Modifier.fillMaxSize()) {
+        ScreenTitle("Déclarations", action = { Bell(vm, go = go) })
         PagedList(vm, Unit, { EmptyState("Aucune déclaration", "Indiquez ce que vous avez à composter : quelques kilos suffisent.") }, { vm.api.declarations(it) }) { d: Declaration ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { DeclarationCard(d) { go("declaration/${d.id}") } }
         }
+    }
+        AddButton("Déclarer", Modifier.align(Alignment.BottomEnd)) { go("nouvelle-declaration") }
     }
 }
 
 @Composable
 fun DeclarationCard(d: Declaration, onClick: (() -> Unit)? = null) = Panel(onClick = onClick) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(d.category, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        StatusTag(d.status, DECLARATION_STATUS)
+        CategoryTile(d.category, 52)
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Text(d.category, style = MaterialTheme.typography.titleMedium)
+            Text(if (d.collectedKg != null) "${formatKg(d.collectedKg)} collectés" else "${formatKg(d.estimatedKg)} estimés")
+            Muted("${reference("DEC", d.id)}, le ${formatDate(d.createdAt)}")
+        }
     }
-    Text(if (d.collectedKg != null) "${formatKg(d.collectedKg)} collectés" else "${formatKg(d.estimatedKg)} estimés")
-    Muted("${reference("DEC", d.id)}, le ${formatDate(d.createdAt)}")
+    Row { StatusTag(d.status, DECLARATION_STATUS) }
 }
 
 @Composable
@@ -97,10 +116,10 @@ fun DeclarationScreen(vm: AppViewModel, id: Int, onBack: () -> Unit, go: (String
     Screen(reference("DEC", id), onBack) {
         ResourceView(resource) { d ->
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row { StatusTag(d.status, DECLARATION_STATUS) }
+                Row(verticalAlignment = Alignment.CenterVertically) { CategoryTile(d.category, 60); Column(Modifier.padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) { Text(d.category, style = MaterialTheme.typography.titleLarge); StatusTag(d.status, DECLARATION_STATUS) } }
                 if (d.rejectionReason != null) Panel(color = Color(0xFFF9DFDB)) { Text("Motif du rejet", style = MaterialTheme.typography.labelLarge); Text(d.rejectionReason) }
                 Panel {
-                    Fact("Catégorie", d.category); Fact("Quantité estimée", formatKg(d.estimatedKg)); Fact("Quantité collectée", if (d.collectedKg == null) "Non confirmée" else formatKg(d.collectedKg))
+                    Fact("Quantité estimée", formatKg(d.estimatedKg)); Fact("Quantité collectée", if (d.collectedKg == null) "Non confirmée" else formatKg(d.collectedKg))
                     Fact("Date souhaitée", formatDate(d.preferredDate)); Fact("Adresse", d.address); Fact("Déclarée le", formatDate(d.createdAt))
                     if (d.description.isNotBlank()) Fact("Description", d.description); if (d.extraInfo.isNotBlank()) Fact("Informations", d.extraInfo)
                 }
@@ -161,8 +180,16 @@ private fun DeclarationForm(vm: AppViewModel, user: User, initial: Declaration?,
             Text("À ne pas déclarer", style = MaterialTheme.typography.labelLarge)
             Text("Viande, poisson, produits laitiers, huiles, plastique, verre, métal et plantes traitées.", style = MaterialTheme.typography.bodyMedium)
         }
-        Choice(category, categories.map { it.id to it.label }, "Catégorie", state.fields["category_id"] ?: "Choisissez une catégorie.".takeIf { checked && category == null }, selected?.guidance) { category = it }
+        Text("Que voulez-vous composter ?", style = MaterialTheme.typography.titleMedium)
+        CategoryGrid(categories, category) { category = it }
+        ErrorText(state.fields["category_id"] ?: "Choisissez une catégorie.".takeIf { checked && category == null })
+        if (selected != null && selected.guidance.isNotBlank()) Panel(color = Color(0xFFE7F1C0)) { Text(selected.guidance, style = MaterialTheme.typography.bodyMedium) }
+        Text("Quelle quantité ?", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("2", "5", "10", "25", "50").forEach { q -> QuantityChip(q, quantity == q, Modifier.weight(1f)) { quantity = q } }
+        }
         Input(quantity, { quantity = it }, "Quantité estimée (kg)", state.fields["estimated_kg"] ?: "Saisissez un nombre supérieur à 0, avec deux décimales au plus.".takeIf { checked && kg == null }, "L'agent pèsera la quantité réelle.", KeyboardType.Decimal)
+        Text("Où et quand ?", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleMedium)
         Input(address, { address = it }, "Adresse de collecte", state.fields["address"] ?: "Saisissez une adresse.".takeIf { checked && address.isBlank() })
         DateInput(date, "Date souhaitée", state.fields["preferred_date"]) { date = it }
         Input(description, { description = it }, "Description (facultatif)", state.fields["description"], lines = 2)
@@ -190,5 +217,36 @@ private fun DeclarationForm(vm: AppViewModel, user: User, initial: Declaration?,
                 onSaved(saved.id)
             }
         }
+    }
+}
+
+@Composable
+fun AddButton(text: String, modifier: Modifier, onClick: () -> Unit) {
+    ExtendedFloatingActionButton(onClick = onClick, modifier = modifier.navigationBarsPadding().padding(18.dp), containerColor = Pousse, contentColor = Nuit, shape = RoundedCornerShape(20.dp),
+        icon = { Icon(painterResource(R.drawable.ic_plus), contentDescription = null) }, text = { Text(text, style = MaterialTheme.typography.labelLarge) })
+}
+
+/** Choix visuel de la catégorie, sur deux colonnes. */
+@Composable
+private fun CategoryGrid(categories: List<Category>, selected: Int?, onSelect: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        categories.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { c ->
+                    val on = c.id == selected
+                    Surface(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).selectable(selected = on, role = Role.RadioButton) { onSelect(c.id) }, color = if (on) Color(0xFFF5FADC) else Color.White, shape = RoundedCornerShape(20.dp), border = BorderStroke(if (on) 2.dp else 1.dp, if (on) Feuille else Trait)) {
+                        Column(Modifier.heightIn(min = 116.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { CategoryTile(c.label); Text(c.label, style = MaterialTheme.typography.labelLarge) }
+                    }
+                }
+                if (pair.size == 1) Box(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuantityChip(value: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Surface(modifier.clip(RoundedCornerShape(14.dp)).selectable(selected = on, role = Role.RadioButton, onClick = onClick), color = if (on) Nuit else Color.White, contentColor = if (on) Color.White else Encre, shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, if (on) Nuit else Trait)) {
+        Text("$value kg", Modifier.padding(vertical = 13.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }

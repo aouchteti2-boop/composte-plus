@@ -1,5 +1,13 @@
 package tn.composteplus.app.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.painterResource
+import tn.composteplus.app.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,14 +41,16 @@ import tn.composteplus.app.data.orThrow
 // ---------- Contenu éducatif ----------
 @Composable
 fun ArticleCard(a: Article, onClick: () -> Unit) = Panel(onClick = onClick) {
-    Text(a.title, style = MaterialTheme.typography.titleMedium)
-    Muted(a.summary)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        SectionTile(a.section, 52)
+        Column(Modifier.weight(1f).padding(start = 14.dp)) { Text(a.title, style = MaterialTheme.typography.titleMedium); Muted(a.summary) }
+    }
 }
 
 @Composable
 fun ArticlesScreen(vm: AppViewModel, go: (String) -> Unit) {
     val resource = rememberResource(vm.revision) { vm.api.articles() }
-    Screen("Apprendre", action = { Bell(vm, go) }) {
+    Screen("Apprendre", action = { Bell(vm, go = go) }) {
         ResourceView(resource) { list ->
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (list.isEmpty()) EmptyState("Aucun article", "Les conseils sur le tri et le compostage apparaîtront ici.")
@@ -60,6 +70,7 @@ fun ArticleScreen(vm: AppViewModel, id: Int, onBack: () -> Unit) {
     Screen(resource.data?.let { ARTICLE_SECTIONS[it.section] } ?: "Article", onBack) {
         ResourceView(resource) { a ->
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                SectionTile(a.section, 68)
                 Text(a.title, style = MaterialTheme.typography.headlineMedium)
                 a.content.orEmpty().lines().forEach { line ->
                     when {
@@ -102,18 +113,31 @@ fun NotificationsScreen(vm: AppViewModel, producer: Boolean, onBack: () -> Unit,
 @Composable
 fun ProfileScreen(vm: AppViewModel, user: User, go: (String) -> Unit) {
     var leave by remember { mutableStateOf(false) }
-    Screen("Profil", action = { Bell(vm, go) }) {
+    Screen("Profil", action = { Bell(vm, go = go) }) {
         Panel {
-            Text(user.fullName, style = MaterialTheme.typography.titleLarge); Muted(USER_TYPES[user.userType]?.substringBefore(" (") ?: user.roleLabel)
+            Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) { Avatar(user.fullName, 64); Column(Modifier.padding(start = 14.dp)) { Text(user.fullName, style = MaterialTheme.typography.titleLarge); Muted(USER_TYPES[user.userType]?.substringBefore(" (") ?: user.roleLabel) } }
             if (user.organization != null) Fact("Établissement", user.organization)
             Fact("E-mail", user.email); Fact("Téléphone", user.phone); Fact("Adresse", user.address)
         }
-        if (user.role == "PRODUCTEUR") SecondaryButton("Voir ma contribution") { go("contribution") }
-        SecondaryButton("Modifier mes informations") { go("profil/modifier") }
-        SecondaryButton("Modifier mon mot de passe") { go("profil/mot-de-passe") }
-        SecondaryButton("Se déconnecter") { leave = true }
+        Surface(shape = RoundedCornerShape(22.dp), color = Color.White) {
+            Column {
+                if (user.role == "PRODUCTEUR") MenuRow(R.drawable.ic_scale, "Voir ma contribution") { go("contribution") }
+                MenuRow(R.drawable.ic_pencil, "Modifier mes informations") { go("profil/modifier") }
+                MenuRow(R.drawable.ic_lock, "Modifier mon mot de passe") { go("profil/mot-de-passe") }
+                MenuRow(R.drawable.ic_log_out, "Se déconnecter", Rouge) { leave = true }
+            }
+        }
     }
     if (leave) ConfirmDialog("Se déconnecter ?", "Vous devrez saisir votre mot de passe pour revenir.", "Se déconnecter", { leave = false }) { vm.signOut() }
+}
+
+@Composable
+private fun MenuRow(icon: Int, label: String, tint: Color = Encre, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 17.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(icon), contentDescription = null, tint = tint)
+        Text(label, Modifier.weight(1f).padding(start = 16.dp), color = tint, style = MaterialTheme.typography.labelLarge)
+        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = Gris)
+    }
 }
 
 @Composable
@@ -133,8 +157,8 @@ fun ProfileFormScreen(vm: AppViewModel, user: User, onBack: () -> Unit) {
 
 @Composable
 fun PasswordScreen(vm: AppViewModel, onBack: () -> Unit) {
-    var current by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    var current by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     val (state, submit) = rememberSubmitter()
     Screen("Mot de passe", onBack) {
         Muted("Vos autres appareils seront déconnectés.")

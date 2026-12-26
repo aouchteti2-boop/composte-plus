@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ChevronLeft, ChevronRight, Search, SlidersHorizontal, Sprout, X } from 'lucide-react';
+import { Children, isValidElement, createContext, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, ApiError } from './api';
 import { num } from './format';
@@ -36,9 +36,9 @@ const TONE: Record<string, string> = {
 export const Status = ({ value, labels }: { value: string; labels: Record<string, string> }) => <span className={`status ${TONE[value] ?? 'off'}`}>{labels[value] ?? value}</span>;
 export const Active = ({ on }: { on: boolean }) => <Status value={on ? 'oui' : 'non'} labels={{ oui: 'Actif', non: 'Désactivé' }} />;
 
-export const Loading = () => <div className="loading" role="status"><span className="spinner" />Chargement…</div>;
+export const Loading = () => <div className="loading" role="status"><span /><span /><span style={{ width: '70%' }} /><span style={{ width: '45%' }} /><div className="sr">Chargement…</div></div>;
 export const ErrorBox = ({ error, retry }: { error: Error; retry?: () => void }) => <div className="notice bad" role="alert"><span>{error.message}</span>{retry && <Button kind="plain" onClick={retry}>Réessayer</Button>}</div>;
-export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="empty"><strong>{title}</strong>{children && <p>{children}</p>}</div>;
+export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="empty"><Sprout size={34} aria-hidden /><strong>{title}</strong>{children && <p>{children}</p>}</div>;
 export function PageHead({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) {
   useEffect(() => { document.title = `${title} | COMPOSTE PLUS`; }, [title]);
   return <header className="page-head"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{children && <div className="actions">{children}</div>}</header>;
@@ -83,9 +83,21 @@ export function FilterSelect({ f, k, label, options }: { f: FilterSet; k: string
 export function FilterDates({ f }: { f: FilterSet }) {
   return <><label className="filter"><span>Du</span><input type="date" value={f.values.from ?? ''} max={f.values.to} onChange={(e) => f.set('from', e.target.value)} /></label><label className="filter"><span>Au</span><input type="date" value={f.values.to ?? ''} min={f.values.from} onChange={(e) => f.set('to', e.target.value)} /></label></>;
 }
+/** La recherche et la période restent visibles ; les autres critères s'ouvrent à la demande. */
 export function Filters({ f, children }: { f: FilterSet; children: ReactNode }) {
-  const active = Object.keys(f.values).some((k) => k !== 'page' && k !== 'onglet');
-  return <div className="filters">{children}{active && <Button kind="ghost" onClick={f.clear}>Effacer les filtres</Button>}</div>;
+  const list = Children.toArray(children).filter(isValidElement); const extra = list.filter((c) => c.type === FilterSelect || c.type === FilterDates); const always = list.filter((c) => !extra.includes(c));
+  const keys = Object.keys(f.values).filter((k) => !['page', 'onglet', 'q', 'rapport', 'lot'].includes(k)); const collapse = extra.length > 1; const [open, setOpen] = useState(collapse && keys.some((k) => k !== 'from' && k !== 'to')); const active = keys.length > 0 || !!f.values.q;
+  return <div className="filters">{always}{collapse ? <Button kind="plain" aria-expanded={open} onClick={() => setOpen(!open)}><SlidersHorizontal size={17} aria-hidden />Filtres{keys.length > 0 && <span className="count">{keys.length}</span>}</Button> : extra}{active && <Button kind="ghost" onClick={f.clear}>Effacer les filtres</Button>}{collapse && open && <div className="more">{extra}</div>}</div>;
+}
+/** Raccourcis de période : remplissent les dates « Du » et « Au ». */
+export function Period({ f }: { f: FilterSet }) {
+  const from = (days: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Tunis' }).format(new Date(Date.now() - days * 86400_000));
+  const opts: [string, string][] = [['30 jours', from(30)], ['3 mois', from(91)], ['12 mois', from(365)], ['Tout', '']];
+  return <div className="segments" role="group" aria-label="Période">{opts.map(([l, v]) => <button key={l} type="button" aria-pressed={(f.values.from ?? '') === v && !f.values.to} onClick={() => { const { from: _f, to: _t, page: _p, ...rest } = f.values; f.only(v ? { ...rest, from: v } : rest); }}>{l}</button>)}</div>;
+}
+/** Étapes d'un parcours. "stop" signale un arrêt (annulation ou refus). */
+export function Steps({ labels, at, stop }: { labels: string[]; at: number; stop?: string }) {
+  return <ol className="steps">{labels.map((l, k) => <li key={l} className={k < at || (k === at && at === labels.length - 1 && !stop) ? 'done' : k === at ? 'now' : ''} aria-current={k === at ? 'step' : undefined}>{l}</li>)}{stop && <li className="now stop">{stop}</li>}</ol>;
 }
 
 // ---------- Fenêtre et formulaires ----------

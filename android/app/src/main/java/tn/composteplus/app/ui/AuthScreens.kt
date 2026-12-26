@@ -1,5 +1,23 @@
 package tn.composteplus.app.ui
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.remember
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import tn.composteplus.app.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -44,10 +62,15 @@ fun AuthFlow(vm: AppViewModel) {
 
 @Composable
 private fun LoginScreen(vm: AppViewModel, email: String, onEmail: (String) -> Unit, go: (String) -> Unit) {
-    var password by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     val (state, submit) = rememberSubmitter()
-    Screen("COMPOSTE PLUS") {
-        Text("Donnez une seconde vie à vos déchets organiques.", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(bottom = 12.dp))
+    Column(Modifier.fillMaxSize().background(Color.White).imePadding().verticalScroll(rememberScrollState())) {
+      Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))) {
+        Image(painterResource(R.drawable.soil), null, Modifier.fillMaxWidth(), contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -0.62f))
+      }
+      Column(Modifier.navigationBarsPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("COMPOSTE PLUS", style = MaterialTheme.typography.headlineMedium, color = Nuit)
+        Text("Vos déchets d'aujourd'hui, la terre de demain.", style = MaterialTheme.typography.bodyLarge, color = Gris, modifier = Modifier.padding(bottom = 6.dp))
         Input(email, onEmail, "Adresse e-mail", state.fields["email"], keyboard = KeyboardType.Email)
         Input(password, { password = it }, "Mot de passe", state.fields["password"], password = true)
         if (state.fields.isEmpty()) ErrorText(state.error)
@@ -55,6 +78,7 @@ private fun LoginScreen(vm: AppViewModel, email: String, onEmail: (String) -> Un
         SecondaryButton("Créer un compte") { go("inscription") }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { TextButton(onClick = { go("oubli") }) { Text("Mot de passe oublié ?") } }
         if (BuildConfig.DEBUG) TextButton(onClick = { go("serveur") }) { Text("Version de développement : ${vm.app.serverUrl}") }
+      }
     }
 }
 
@@ -66,7 +90,7 @@ private fun RegisterScreen(vm: AppViewModel, onBack: () -> Unit) {
     var email by rememberSaveable { mutableStateOf("") }
     var phone by rememberSaveable { mutableStateOf("") }
     var address by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     val (state, submit) = rememberSubmitter()
     val withOrganization = type in ORGANIZATION_TYPES
     Screen("Créer un compte", onBack) {
@@ -99,7 +123,7 @@ private fun ForgotScreen(vm: AppViewModel, initial: String, onBack: () -> Unit, 
 @Composable
 private fun ResetScreen(vm: AppViewModel, email: String, onDone: () -> Unit) {
     var code by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     val (state, submit) = rememberSubmitter()
     Screen("Nouveau mot de passe", onDone) {
         Muted("Saisissez le code à 6 chiffres envoyé à $email. Il est valable 15 minutes.")

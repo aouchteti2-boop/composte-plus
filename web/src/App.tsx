@@ -3,6 +3,7 @@ import { BarChart3, Bell, BookOpen, Building2, ClipboardList, Factory, History, 
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useState } from 'react';
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { api, ApiError, get } from './api';
+import { Avatar } from './art';
 import { Auth } from './pages/Auth';
 import { Batches, BatchDetail } from './pages/Batches';
 import { Collections, CollectionDetail } from './pages/Collections';
@@ -23,19 +24,19 @@ const MeCtx = createContext<Me>(null!);
 export const useMe = () => useContext(MeCtx);
 export const useCan = () => { const me = useMe(); return (...p: string[]) => p.some((x) => me.permissions.includes(x)); };
 
-const NAV: { to: string; label: string; icon: typeof Bell; perm: string[]; sep?: boolean }[] = [
+const NAV: { to: string; label: string; icon: typeof Bell; perm: string[]; group?: string }[] = [
   { to: '/tableau-de-bord', label: 'Tableau de bord', icon: LayoutDashboard, perm: ['stats.view'] },
-  { to: '/declarations', label: 'Déclarations', icon: ClipboardList, perm: ['declarations.manage'] },
-  { to: '/collectes', label: 'Demandes de collecte', icon: Truck, perm: ['collections.manage', 'collections.perform', 'batches.manage'] },
-  { to: '/lots', label: 'Lots de compost', icon: Layers, perm: ['batches.manage'] },
-  { to: '/distribution', label: 'Distribution du compost', icon: Sprout, perm: ['distributions.manage'] },
-  { to: '/centres', label: 'Centres de compostage', icon: Factory, perm: ['centres.manage'], sep: true },
-  { to: '/acteurs', label: 'Acteurs', icon: Building2, perm: ['actors.manage'] },
-  { to: '/utilisateurs', label: 'Utilisateurs', icon: UsersIcon, perm: ['users.manage'] },
-  { to: '/statistiques', label: 'Statistiques et rapports', icon: BarChart3, perm: ['stats.view'], sep: true },
-  { to: '/odd', label: 'Objectifs et ODD', icon: Target, perm: ['stats.view'] },
-  { to: '/contenu', label: 'Contenu éducatif', icon: BookOpen, perm: ['content.manage'], sep: true },
-  { to: '/journal', label: "Journal d'activité", icon: History, perm: ['logs.view'] },
+  { to: '/declarations', label: 'Déclarations', icon: ClipboardList, perm: ['declarations.manage'], group: 'Opérations' },
+  { to: '/collectes', label: 'Demandes de collecte', icon: Truck, perm: ['collections.manage', 'collections.perform', 'batches.manage'], group: 'Opérations' },
+  { to: '/lots', label: 'Lots de compost', icon: Layers, perm: ['batches.manage'], group: 'Opérations' },
+  { to: '/distribution', label: 'Distribution du compost', icon: Sprout, perm: ['distributions.manage'], group: 'Opérations' },
+  { to: '/centres', label: 'Centres de compostage', icon: Factory, perm: ['centres.manage'], group: 'Réseau' },
+  { to: '/acteurs', label: 'Acteurs', icon: Building2, perm: ['actors.manage'], group: 'Réseau' },
+  { to: '/utilisateurs', label: 'Utilisateurs', icon: UsersIcon, perm: ['users.manage'], group: 'Réseau' },
+  { to: '/statistiques', label: 'Statistiques et rapports', icon: BarChart3, perm: ['stats.view'], group: 'Analyse' },
+  { to: '/odd', label: 'Objectifs et ODD', icon: Target, perm: ['stats.view'], group: 'Analyse' },
+  { to: '/contenu', label: 'Contenu éducatif', icon: BookOpen, perm: ['content.manage'], group: 'Analyse' },
+  { to: '/journal', label: "Journal d'activité", icon: History, perm: ['logs.view'], group: 'Analyse' },
 ];
 
 export function App() {
@@ -62,12 +63,12 @@ function Shell({ me, logout }: { me: Me; logout: () => void }) {
   const R = (path: string, perm: string[], el: React.ReactNode) => allowed(...perm) ? <Route path={path} element={el} /> : null;
   return <div className="shell">
     <aside className={`side ${open ? 'open' : ''}`} id="menu"><NavLink className="brand" to="/"><img src="/logo.svg" alt="" />COMPOSTE PLUS</NavLink>
-      {items.map((n, i) => <div key={n.to}>{n.sep && i > 0 && <hr />}<NavLink className="nav" to={n.to}><n.icon size={19} aria-hidden />{n.label}</NavLink></div>)}<hr /><NavLink className="nav" to="/parametres"><Settings size={19} aria-hidden />Paramètres</NavLink></aside>
+      {items.map((n, i) => <div key={n.to}>{n.group && n.group !== items[i - 1]?.group && <div className="group">{n.group}</div>}<NavLink className="nav" to={n.to}><n.icon size={19} aria-hidden />{n.label}</NavLink></div>)}<div className="group">Compte</div><NavLink className="nav" to="/parametres"><Settings size={19} aria-hidden />Paramètres</NavLink><div className="layers" aria-hidden><svg viewBox="0 0 268 74" preserveAspectRatio="none"><path d="M0 14C50 4 90 24 140 13S230 6 268 15V74H0Z" fill="#147a4c" /><path d="M0 32C50 23 100 42 150 31S230 27 268 34V74H0Z" fill="#a58545" /><path d="M0 48C60 40 100 57 150 47S230 44 268 51V74H0Z" fill="#7d5330" /><path d="M0 62C60 56 110 69 160 61S230 59 268 64V74H0Z" fill="#54341b" /></svg></div></aside>
     {open && <div className="veil" onClick={() => setOpen(false)} />}
     <div className="main">{meta.data?.demo && <div className="demo">Base de démonstration : les comptes et les opérations affichés sont fictifs.</div>}
       <div className="top"><button className="icon menu" aria-label="Ouvrir le menu" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(true)}><Menu /></button>
-        <NavLink className="icon" to="/notifications" aria-label={`Notifications, ${notif.data?.unread ?? 0} non lues`}><Bell size={21} />{notif.data?.unread > 0 && <span className="dot">{notif.data.unread > 99 ? '99+' : notif.data.unread}</span>}</NavLink>
-        <div className="who">{me.full_name}<small>{me.role_label}</small></div><button className="icon" aria-label="Se déconnecter" title="Se déconnecter" onClick={logout}><LogOut size={20} /></button></div>
+        <NavLink className="icon bell" to="/notifications" aria-label={`Notifications, ${notif.data?.unread ?? 0} non lues`}><Bell size={21} />{notif.data?.unread > 0 && <span className="dot">{notif.data.unread > 99 ? '99+' : notif.data.unread}</span>}</NavLink>
+        <NavLink className="who" to="/parametres"><Avatar name={me.full_name} big /><span>{me.full_name}<small>{me.role_label}</small></span></NavLink><button className="icon" aria-label="Se déconnecter" title="Se déconnecter" onClick={logout}><LogOut size={20} /></button></div>
       <main className="content"><Suspense fallback={<Loading />}><Routes>
         <Route path="/" element={<Navigate to={items[0].to} replace />} />
         {R('/tableau-de-bord', ['stats.view'], <Dashboard />)}{R('/declarations', ['declarations.manage'], <Declarations />)}<Route path="/declarations/:id" element={<DeclarationDetail />} />

@@ -1,16 +1,11 @@
 package tn.composteplus.app.ui
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.Grass
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.LocalShipping
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Recycling
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -25,7 +20,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -37,10 +33,11 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import tn.composteplus.app.AppViewModel
+import tn.composteplus.app.R
 import tn.composteplus.app.SessionState
 import tn.composteplus.app.data.User
 
-private class Destination(val route: String, val label: String, val icon: ImageVector)
+private class Destination(val route: String, val label: String, val icon: Int)
 
 @Composable
 fun App(vm: AppViewModel = viewModel()) {
@@ -51,7 +48,7 @@ fun App(vm: AppViewModel = viewModel()) {
     when (val state = vm.state) {
         SessionState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         is SessionState.Failed -> Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) { ErrorState(state.message) { vm.restore() } }
-        SessionState.SignedOut -> Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { Box(Modifier.padding(it)) { AuthFlow(vm) } }
+        SessionState.SignedOut -> Scaffold(contentWindowInsets = WindowInsets(0), snackbarHost = { SnackbarHost(snackbar) }) { Box(Modifier.padding(it)) { AuthFlow(vm) } }
         is SessionState.SignedIn -> when (state.user.role) {
             "PRODUCTEUR", "BENEFICIAIRE" -> MainFlow(vm, state.user, snackbar)
             else -> Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
@@ -67,20 +64,21 @@ private fun MainFlow(vm: AppViewModel, user: User, snackbar: SnackbarHostState) 
     val producer = user.role == "PRODUCTEUR"
     val tabs = remember(producer) {
         if (producer) listOf(
-            Destination("accueil", "Accueil", Icons.Outlined.Home), Destination("declarations", "Déchets", Icons.Outlined.Recycling), Destination("collectes", "Collectes", Icons.Outlined.LocalShipping),
-            Destination("articles", "Apprendre", Icons.AutoMirrored.Outlined.MenuBook), Destination("profil", "Profil", Icons.Outlined.Person),
-        ) else listOf(Destination("compost", "Compost", Icons.Outlined.Grass), Destination("articles", "Apprendre", Icons.AutoMirrored.Outlined.MenuBook), Destination("profil", "Profil", Icons.Outlined.Person))
+            Destination("accueil", "Accueil", R.drawable.ic_house), Destination("declarations", "Déchets", R.drawable.ic_recycle), Destination("collectes", "Collectes", R.drawable.ic_truck),
+            Destination("articles", "Apprendre", R.drawable.ic_book_open), Destination("profil", "Profil", R.drawable.ic_user),
+        ) else listOf(Destination("compost", "Compost", R.drawable.ic_sprout), Destination("articles", "Apprendre", R.drawable.ic_book_open), Destination("profil", "Profil", R.drawable.ic_user))
     }
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     LaunchedEffect(route) { vm.refreshUnread() }
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (tabs.any { it.route == route }) NavigationBar {
+            if (tabs.any { it.route == route }) NavigationBar(containerColor = Color.White) {
                 tabs.forEach { tab ->
                     NavigationBarItem(
-                        selected = route == tab.route, onClick = { nav.openTab(tab.route) }, icon = { Icon(tab.icon, contentDescription = null) },
+                        selected = route == tab.route, onClick = { nav.openTab(tab.route) }, icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                         label = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                 }
@@ -89,7 +87,7 @@ private fun MainFlow(vm: AppViewModel, user: User, snackbar: SnackbarHostState) 
     ) { padding ->
         val back: () -> Unit = { nav.popBackStack() }
         val id = listOf(navArgument("id") { type = NavType.IntType })
-        NavHost(nav, startDestination = tabs.first().route, modifier = Modifier.padding(padding)) {
+        NavHost(nav, startDestination = tabs.first().route, modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
             composable("accueil") { HomeScreen(vm, user) { nav.open(it) } }
             composable("declarations") { DeclarationsScreen(vm) { nav.navigate(it) } }
             composable("nouvelle-declaration") { DeclarationFormScreen(vm, user, null, back) { created -> nav.popBackStack(); nav.navigate("declaration/$created") } }

@@ -13,17 +13,18 @@ import androidx.compose.ui.unit.sp
 import tn.composteplus.app.R
 
 // Mêmes couleurs et mêmes polices que l'application web.
+val Nuit = Color(0xFF0E2F22)
 val Canopee = Color(0xFF14402C)
-val Feuille = Color(0xFF0F7A4F)
-val Pousse = Color(0xFFC9DC6B)
-val Brume = Color(0xFFEFF3EC)
-val Encre = Color(0xFF17241C)
-val Gris = Color(0xFF58665D)
-val Trait = Color(0xFFD6DFD3)
+val Feuille = Color(0xFF147A4C)
+val Pousse = Color(0xFFD4E86B)
+val Brume = Color(0xFFF3F6EE)
+val Encre = Color(0xFF13231A)
+val Gris = Color(0xFF55655B)
+val Trait = Color(0xFFE1E8DC)
 val Rouge = Color(0xFFA62B1F)
 
-private val Titres = FontFamily(Font(R.font.familjen_grotesk_semibold, FontWeight.SemiBold))
-private val Texte = FontFamily(Font(R.font.atkinson_regular, FontWeight.Normal), Font(R.font.atkinson_semibold, FontWeight.SemiBold))
+private val Titres = FontFamily(Font(R.font.bricolage_bold, FontWeight.Bold))
+private val Texte = FontFamily(Font(R.font.instrument_regular, FontWeight.Normal), Font(R.font.instrument_semibold, FontWeight.SemiBold))
 
 private val Colors = lightColorScheme(
     primary = Feuille, onPrimary = Color.White, primaryContainer = Pousse, onPrimaryContainer = Canopee,
@@ -34,9 +35,9 @@ private val Colors = lightColorScheme(
 )
 
 private val Type = Typography(
-    headlineMedium = TextStyle(fontFamily = Titres, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 31.sp),
-    titleLarge = TextStyle(fontFamily = Titres, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, lineHeight = 26.sp),
-    titleMedium = TextStyle(fontFamily = Titres, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 23.sp),
+    headlineMedium = TextStyle(fontFamily = Titres, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 32.sp, letterSpacing = (-0.5).sp),
+    titleLarge = TextStyle(fontFamily = Titres, fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 26.sp),
+    titleMedium = TextStyle(fontFamily = Titres, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 23.sp),
     bodyLarge = TextStyle(fontFamily = Texte, fontSize = 16.sp, lineHeight = 24.sp),
     bodyMedium = TextStyle(fontFamily = Texte, fontSize = 15.sp, lineHeight = 21.sp),
     bodySmall = TextStyle(fontFamily = Texte, fontSize = 13.sp, lineHeight = 18.sp),
