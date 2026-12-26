@@ -2,6 +2,9 @@ package tn.composteplus.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
@@ -231,10 +234,10 @@ fun AddButton(text: String, modifier: Modifier, onClick: () -> Unit) {
 private fun CategoryGrid(categories: List<Category>, selected: Int?, onSelect: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         categories.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { c ->
                     val on = c.id == selected
-                    Surface(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).selectable(selected = on, role = Role.RadioButton) { onSelect(c.id) }, color = if (on) Color(0xFFF5FADC) else Color.White, shape = RoundedCornerShape(20.dp), border = BorderStroke(if (on) 2.dp else 1.dp, if (on) Feuille else Trait)) {
+                    Surface(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(20.dp)).selectable(selected = on, role = Role.RadioButton) { onSelect(c.id) }, color = if (on) Color(0xFFF5FADC) else Color.White, shape = RoundedCornerShape(20.dp), border = BorderStroke(if (on) 2.dp else 1.dp, if (on) Feuille else Trait)) {
                         Column(Modifier.heightIn(min = 116.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { CategoryTile(c.label); Text(c.label, style = MaterialTheme.typography.labelLarge) }
                     }
                 }

@@ -3,7 +3,12 @@ package tn.composteplus.app.ui
 import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -68,6 +73,15 @@ private fun Section(title: String, link: String? = null, onLink: () -> Unit = {}
     }
 }
 
+/** Page défilante dont la barre d'état reste sombre, pour que l'heure reste lisible. */
+@Composable
+private fun HeroPage(content: @Composable ColumnScope.() -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), content = content)
+        Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(Nuit))
+    }
+}
+
 /** Bandeau sombre qui monte sous la barre d'état. */
 @Composable
 private fun Hero(vm: AppViewModel, user: User, go: (String) -> Unit, content: @Composable ColumnScope.() -> Unit) {
@@ -103,7 +117,7 @@ private fun QuickAction(icon: Int, label: String, background: Color, tint: Color
 @Composable
 fun HomeScreen(vm: AppViewModel, user: User, go: (String) -> Unit) {
     val resource = rememberResource(vm.revision) { HomeData(vm.api.contribution(), vm.api.collections(1, true, 3).items, vm.api.articles()) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    HeroPage {
         Hero(vm, user, go) {
             val d = resource.data
             if (d != null) Column(Modifier.clickable(onClickLabel = "Voir votre contribution") { go("contribution") }) { MatterFlow(d.contribution) }
@@ -171,7 +185,7 @@ private class CompostData(val stock: List<CompostStock>, val received: List<Rece
 @Composable
 fun CompostScreen(vm: AppViewModel, user: User, go: (String) -> Unit) {
     val resource = rememberResource(vm.revision) { CompostData(vm.api.compostAvailable(), vm.api.compostReceived()) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    HeroPage {
         Hero(vm, user, go) {
             Column {
                 Text("Compost disponible", color = Color(0xFFDCEBDF), style = MaterialTheme.typography.bodyMedium)

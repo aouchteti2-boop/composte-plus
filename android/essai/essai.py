@@ -53,7 +53,7 @@ tap('5 kg', exact=True); shot('05-declaration-suite'); tap('Enregistrer la décl
 after = api('/declarations', token); assert after['total'] == before + 1 and after['items'][0]['estimated_kg'] == 5, after['items'][0]
 tap('Demander la collecte'); wait('Déclarations à collecter'); shot('07-demande'); tap('Demander la collecte de'); wait('À désigner'); shot('08-suivi-collecte')
 c = api('/collections', token)['items'][0]; assert c['status'] == 'EN_ATTENTE' and c['estimated_kg'] == 5, c
-back(); tap('Collectes', exact=True, scroll=False, last=True); shot('09-collectes'); tap('Déchets', exact=True, scroll=False, last=True); shot('10-declarations')
+back(); back(); tap('Collectes', exact=True, scroll=False, last=True); shot('09-collectes'); tap('Déchets', exact=True, scroll=False, last=True); shot('10-declarations')
 tap('Apprendre', exact=True, scroll=False, last=True); wait('déchet organique'); shot('11-apprendre'); tap('Ce que vous pouvez composter'); wait('Matières'); shot('12-article'); back()
 tap('Profil', exact=True, scroll=False, last=True); shot('13-profil'); tap('Voir ma contribution'); wait('Historique'); shot('14-contribution'); back()
 tap('Notifications'); wait('Collecte'); shot('15-notifications'); back()
