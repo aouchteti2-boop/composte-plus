@@ -5,7 +5,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); WEB = ROOT + '/web/'; RES = ROOT + '/android/app/src/main/res/'
 OUT = RES + 'drawable/'; NS = 'xmlns:android="http://schemas.android.com/apk/res/android"'
-ICONS = 'apple coffee egg leaf wheat sprout cooking-pot recycle house truck book-open user bell plus calendar arrow-left chevron-right chevron-down check log-out lock pencil scale layers list-checks triangle-alert info'.split()
+ICONS = 'apple coffee egg leaf wheat sprout cooking-pot recycle house truck book-open user bell plus calendar arrow-left chevron-right chevron-down check log-out lock pencil scale layers list-checks circle-alert info'.split()
 
 def circle(cx, cy, r): return f'M{cx - r:g},{cy:g}a{r:g},{r:g} 0 1,0 {2 * r:g},0a{r:g},{r:g} 0 1,0 {-2 * r:g},0z'
 def shape(t, a):
@@ -19,7 +19,10 @@ def shape(t, a):
     raise ValueError(t)
 
 for i in ICONS:
-    r = subprocess.run(['node', '--input-type=module', '-e', f"const m=await import('{WEB}node_modules/lucide-react/dist/esm/icons/{i}.mjs');console.log(JSON.stringify(m.__iconData.node))"], capture_output=True, text=True, check=True)
+    # Un ancien nom renvoie vers le fichier de l'icône actuelle.
+    source = i; alias = re.search(r"from '\./([\w-]+)\.mjs'", open(f'{WEB}node_modules/lucide-react/dist/esm/icons/{i}.mjs').read())
+    if alias: source = alias[1]
+    r = subprocess.run(['node', '--input-type=module', '-e', f"const m=await import('{WEB}node_modules/lucide-react/dist/esm/icons/{source}.mjs');console.log(JSON.stringify(m.__iconData.node))"], capture_output=True, text=True, check=True)
     paths = ''.join(f'\n    <path android:pathData="{shape(t, a)}" android:strokeColor="#000000" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />' for t, a in json.loads(r.stdout))
     open(f"{OUT}ic_{i.replace('-', '_')}.xml", 'w').write(f'<?xml version="1.0" encoding="utf-8"?>\n<vector {NS} android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">{paths}\n</vector>\n')
 

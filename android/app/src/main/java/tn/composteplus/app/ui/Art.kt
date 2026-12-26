@@ -60,7 +60,7 @@ private fun sectionLook(section: String): Look = when (section) {
     "TRI" -> Look(R.drawable.ic_list_checks, Color(0xFFE7F1C0), Color(0xFF4D5F0C))
     "PRINCIPES" -> Look(R.drawable.ic_layers, Color(0xFFEADDD0), Color(0xFF6B431F))
     "BONNES_PRATIQUES" -> Look(R.drawable.ic_check, Color(0xFFDAEFDF), Color(0xFF14693F))
-    "ERREURS" -> Look(R.drawable.ic_triangle_alert, Color(0xFFF8ECC0), Color(0xFF775805))
+    "ERREURS" -> Look(R.drawable.ic_circle_alert, Color(0xFFF8ECC0), Color(0xFF775805))
     else -> Look(R.drawable.ic_sprout, Color(0xFFDAEFDF), Color(0xFF14693F))
 }
 
