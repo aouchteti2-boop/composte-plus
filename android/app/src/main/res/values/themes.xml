@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="feuille">#0F7A4F</color>
+    <color name="brume">#EFF3EC</color>
+    <style name="Theme.CompostePlus" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/brume</item>
+        <item name="android:statusBarColor">@color/brume</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

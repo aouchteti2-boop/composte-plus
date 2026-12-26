@@ -1,0 +1,81 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { BarChart3, Bell, BookOpen, Building2, ClipboardList, Factory, History, LayoutDashboard, Layers, LogOut, Menu, Settings, Sprout, Target, Truck, Users as UsersIcon } from 'lucide-react';
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useState } from 'react';
+import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { api, ApiError, get } from './api';
+import { Auth } from './pages/Auth';
+import { Batches, BatchDetail } from './pages/Batches';
+import { Collections, CollectionDetail } from './pages/Collections';
+import { Articles } from './pages/Content';
+import { Declarations, DeclarationDetail } from './pages/Declarations';
+import { Distributions } from './pages/Distributions';
+import { Journal, Notifications } from './pages/Misc';
+import { Parametres } from './pages/Settings';
+import { Actors, Centres, Users } from './pages/People';
+import { Button, Empty, ErrorBox, Loading } from './ui';
+
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Reports = lazy(() => import('./pages/Stats').then((m) => ({ default: m.Reports })));
+const Odd = lazy(() => import('./pages/Stats').then((m) => ({ default: m.Odd })));
+
+export type Me = { id: number; full_name: string; email: string; phone: string; address: string; role_code: string; role_label: string; permissions: string[]; organization_name: string | null };
+const MeCtx = createContext<Me>(null!);
+export const useMe = () => useContext(MeCtx);
+export const useCan = () => { const me = useMe(); return (...p: string[]) => p.some((x) => me.permissions.includes(x)); };
+
+const NAV: { to: string; label: string; icon: typeof Bell; perm: string[]; sep?: boolean }[] = [
+  { to: '/tableau-de-bord', label: 'Tableau de bord', icon: LayoutDashboard, perm: ['stats.view'] },
+  { to: '/declarations', label: 'Déclarations', icon: ClipboardList, perm: ['declarations.manage'] },
+  { to: '/collectes', label: 'Demandes de collecte', icon: Truck, perm: ['collections.manage', 'collections.perform', 'batches.manage'] },
+  { to: '/lots', label: 'Lots de compost', icon: Layers, perm: ['batches.manage'] },
+  { to: '/distribution', label: 'Distribution du compost', icon: Sprout, perm: ['distributions.manage'] },
+  { to: '/centres', label: 'Centres de compostage', icon: Factory, perm: ['centres.manage'], sep: true },
+  { to: '/acteurs', label: 'Acteurs', icon: Building2, perm: ['actors.manage'] },
+  { to: '/utilisateurs', label: 'Utilisateurs', icon: UsersIcon, perm: ['users.manage'] },
+  { to: '/statistiques', label: 'Statistiques et rapports', icon: BarChart3, perm: ['stats.view'], sep: true },
+  { to: '/odd', label: 'Objectifs et ODD', icon: Target, perm: ['stats.view'] },
+  { to: '/contenu', label: 'Contenu éducatif', icon: BookOpen, perm: ['content.manage'], sep: true },
+  { to: '/journal', label: "Journal d'activité", icon: History, perm: ['logs.view'] },
+];
+
+export function App() {
+  const qc = useQueryClient();
+  const me = useQuery<Me | null, ApiError>({ queryKey: ['me'], queryFn: () => get<Me>('/auth/me').catch((e) => { if (e.status === 401) return null; throw e; }), staleTime: Infinity });
+  // Change d'utilisateur en vidant les données du précédent. La requête "me" est conservée car l'écran l'observe.
+  const setMe = useCallback((u: Me | null) => { qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' }); qc.setQueryData(['me'], u); }, [qc]);
+  useEffect(() => { const h = () => setMe(null); window.addEventListener('session-expiree', h); return () => window.removeEventListener('session-expiree', h); }, [setMe]);
+  if (me.error) return <div className="content"><ErrorBox error={me.error} retry={me.refetch} /></div>;
+  if (me.data === undefined) return <Loading />;
+  if (!me.data) return <Auth onLogin={setMe} />;
+  return <MeCtx.Provider value={me.data}><Shell me={me.data} logout={async () => { try { await api('POST', '/auth/logout'); } finally { setMe(null); } }} /></MeCtx.Provider>;
+}
+
+function Shell({ me, logout }: { me: Me; logout: () => void }) {
+  const [open, setOpen] = useState(false); const loc = useLocation();
+  useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [loc.pathname]);
+  const notif = useQuery({ queryKey: ['notifications', 'count'], queryFn: () => get('/notifications?size=1'), refetchInterval: 30_000 });
+  const meta = useQuery({ queryKey: ['meta'], queryFn: () => get('/meta'), staleTime: Infinity });
+  const items = NAV.filter((n) => n.perm.some((p) => me.permissions.includes(p)));
+  const allowed = (...p: string[]) => p.some((x) => me.permissions.includes(x));
+  // Les producteurs et bénéficiaires utilisent l'application Android.
+  if (!items.length) return <div className="login"><div className="box"><Empty title="Votre espace est sur l'application Android">Ce site est réservé aux équipes de COMPOSTE PLUS. Connectez-vous à l'application mobile avec le même compte.</Empty><Button kind="plain" onClick={logout}>Se déconnecter</Button></div></div>;
+  const R = (path: string, perm: string[], el: React.ReactNode) => allowed(...perm) ? <Route path={path} element={el} /> : null;
+  return <div className="shell">
+    <aside className={`side ${open ? 'open' : ''}`} id="menu"><NavLink className="brand" to="/"><img src="/logo.svg" alt="" />COMPOSTE PLUS</NavLink>
+      {items.map((n, i) => <div key={n.to}>{n.sep && i > 0 && <hr />}<NavLink className="nav" to={n.to}><n.icon size={19} aria-hidden />{n.label}</NavLink></div>)}<hr /><NavLink className="nav" to="/parametres"><Settings size={19} aria-hidden />Paramètres</NavLink></aside>
+    {open && <div className="veil" onClick={() => setOpen(false)} />}
+    <div className="main">{meta.data?.demo && <div className="demo">Base de démonstration : les comptes et les opérations affichés sont fictifs.</div>}
+      <div className="top"><button className="icon menu" aria-label="Ouvrir le menu" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(true)}><Menu /></button>
+        <NavLink className="icon" to="/notifications" aria-label={`Notifications, ${notif.data?.unread ?? 0} non lues`}><Bell size={21} />{notif.data?.unread > 0 && <span className="dot">{notif.data.unread > 99 ? '99+' : notif.data.unread}</span>}</NavLink>
+        <div className="who">{me.full_name}<small>{me.role_label}</small></div><button className="icon" aria-label="Se déconnecter" title="Se déconnecter" onClick={logout}><LogOut size={20} /></button></div>
+      <main className="content"><Suspense fallback={<Loading />}><Routes>
+        <Route path="/" element={<Navigate to={items[0].to} replace />} />
+        {R('/tableau-de-bord', ['stats.view'], <Dashboard />)}{R('/declarations', ['declarations.manage'], <Declarations />)}<Route path="/declarations/:id" element={<DeclarationDetail />} />
+        <Route path="/collectes" element={<Collections />} /><Route path="/collectes/:id" element={<CollectionDetail />} />
+        {R('/lots', ['batches.manage'], <Batches />)}{R('/lots/:id', ['batches.manage'], <BatchDetail />)}{R('/distribution', ['distributions.manage'], <Distributions />)}
+        {R('/centres', ['centres.manage'], <Centres />)}{R('/acteurs', ['actors.manage'], <Actors />)}{R('/utilisateurs', ['users.manage'], <Users />)}
+        {R('/statistiques', ['stats.view'], <Reports />)}{R('/odd', ['stats.view'], <Odd />)}{R('/contenu', ['content.manage'], <Articles />)}{R('/journal', ['logs.view'], <Journal />)}
+        <Route path="/notifications" element={<Notifications />} /><Route path="/parametres" element={<Parametres />} />
+        <Route path="*" element={<Empty title="Page introuvable">Cette page n'existe pas ou ne vous est pas accessible. Utilisez le menu pour continuer.</Empty>} />
+      </Routes></Suspense></main></div></div>;
+}

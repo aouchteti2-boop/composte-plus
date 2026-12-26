@@ -1,0 +1,14 @@
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { get } from '../api';
+import { date, num, SECTIONS } from '../format';
+import { Button, Confirm, Form, Modal, PageHead, Query, Status, Table, useAction } from '../ui';
+
+export function Articles() {
+  const [e, setE] = useState<any>(null); const [del, setDel] = useState<any>(null); const q = useQuery({ queryKey: ['articles'], queryFn: () => get<any[]>('/articles') }); const full = useQuery({ queryKey: ['article', e?.id], queryFn: () => get(`/articles/${e.id}`), enabled: !!e?.id });
+  const act = useAction({ done: 'Article enregistré.', after: () => setE(null) }); const rm = useAction({ done: 'Article supprimé.', after: () => setDel(null) }); const close = () => { setE(null); act.reset(); }; const data = e?.id ? (full.data?.id === e.id ? full.data : null) : e;
+  return <><PageHead title="Contenu éducatif" sub="Les articles publiés sont visibles dans l'application mobile."><Button onClick={() => setE({ is_published: false })}>Rédiger un article</Button></PageHead>
+    <Query q={q}>{(rows) => <section className="panel flush"><Table rows={rows} onRow={setE} empty="Aucun article" hint="Rédigez un premier article pour sensibiliser les utilisateurs." cols={[{ h: 'Titre', c: (r) => r.title }, { h: 'Rubrique', c: (r) => SECTIONS[r.section] }, { h: 'Lecteurs', num: true, c: (r) => num(r.readers) }, { h: 'Consultations', num: true, c: (r) => num(r.views) }, { h: 'Modifié le', c: (r) => date(r.updated_at) }, { h: 'État', c: (r) => <Status value={r.is_published ? 'oui' : 'non'} labels={{ oui: 'Publié', non: 'Brouillon' }} /> }, { h: ' ', c: (r) => <Button kind="ghost" onClick={() => setDel(r)}>Supprimer</Button> }]} /></section>}</Query>
+    {data && <Modal wide title={e.id ? "Modifier l'article" : 'Rédiger un article'} onClose={close}><Form initial={data} submit="Enregistrer" busy={act.busy} error={act.error} onCancel={close} onSubmit={(v) => act.run(e.id ? 'PUT' : 'POST', '/articles' + (e.id ? `/${e.id}` : ''), v)} fields={[{ k: 'title', label: 'Titre', required: true, full: true }, { k: 'section', label: 'Rubrique', type: 'select', required: true, options: Object.entries(SECTIONS), full: true }, { k: 'summary', label: 'Résumé', required: true, full: true }, { k: 'content', label: 'Contenu', type: 'textarea', rows: 12, required: true, hint: 'Laissez une ligne vide entre deux paragraphes. Commencez une ligne par un tiret pour une liste.' }, { k: 'is_published', label: "Publier dans l'application mobile", type: 'check' }]} /></Modal>}
+    {del && <Confirm danger title="Supprimer l'article" confirm="Supprimer l'article" busy={rm.busy} error={rm.error} onClose={() => setDel(null)} onConfirm={() => rm.run('DELETE', `/articles/${del.id}`)}>« {del.title} » et ses {num(del.views)} consultations seront supprimés définitivement. Pour le masquer sans rien perdre, repassez-le plutôt en brouillon.</Confirm>}</>;
+}

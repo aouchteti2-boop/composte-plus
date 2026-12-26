@@ -1,0 +1,59 @@
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express from 'express';
+import helmet from 'helmet';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { authenticate } from './lib/auth.js';
+import { config } from './lib/config.js';
+import { one, pool } from './lib/db.js';
+import { errorHandler, notFound } from './lib/errors.js';
+import { beneficiaries, categories, centres, organizations } from './modules/actors.js';
+import { auth } from './modules/auth.js';
+import { batches } from './modules/batches.js';
+import { collections } from './modules/collections.js';
+import { articles, logs, notifications } from './modules/content.js';
+import { declarations } from './modules/declarations.js';
+import { distributions } from './modules/distributions.js';
+import { reports } from './modules/reports.js';
+import { stats } from './modules/stats.js';
+import { users } from './modules/users.js';
+
+export const app = express();
+app.disable('x-powered-by');
+if (config.isProd) app.set('trust proxy', 1);
+app.use(helmet({ contentSecurityPolicy: { directives: { 'img-src': ["'self'", 'data:', 'blob:'] } } }));
+app.use(cors({ origin: config.corsOrigins, credentials: true }));
+app.use(express.json({ limit: '200kb' }));
+app.use(cookieParser());
+
+const api = express.Router();
+api.get('/health', async (_req, res) => { await pool.query('SELECT 1'); res.json({ status: 'ok' }); });
+/** Permet aux interfaces de signaler clairement la présence de données de démonstration. */
+api.get('/meta', async (_req, res) => { res.json({ demo: !!(await one(pool, 'SELECT 1 FROM users WHERE is_demo LIMIT 1')) }); });
+api.use('/auth', auth);
+api.use(authenticate);
+api.use('/users', users);
+api.use('/organizations', organizations);
+api.use('/centres', centres);
+api.use('/beneficiaries', beneficiaries);
+api.use('/categories', categories);
+api.use('/declarations', declarations);
+api.use('/collections', collections);
+api.use('/batches', batches);
+api.use('/distributions', distributions);
+api.use('/articles', articles);
+api.use('/notifications', notifications);
+api.use('/logs', logs);
+api.use('/stats', stats);
+api.use('/reports', reports);
+api.use(() => { throw notFound('Ressource'); });
+app.use('/api', api);
+
+// En production, le serveur livre aussi l'application web compilée (même origine que l'API).
+const webDir = fileURLToPath(new URL('../../web/dist/', import.meta.url));
+if (existsSync(webDir)) {
+  app.use(express.static(webDir, { index: false }));
+  app.use((req, res, next) => (req.method === 'GET' ? res.sendFile('index.html', { root: webDir }) : next()));
+}
+app.use(errorHandler);

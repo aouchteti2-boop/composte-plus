@@ -1,0 +1,26 @@
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { get, qs, type Page } from '../api';
+import { useCan } from '../App';
+import { action, date, dateTime, DECLARATION, details, kg, ref, USER_TYPES } from '../format';
+import { Button, Facts, FilterDates, Filters, FilterSelect, Form, Modal, PageHead, Pager, Query, SearchBox, Status, Table, useAction, useFilters } from '../ui';
+
+export function Declarations() {
+  const f = useFilters(); const nav = useNavigate(); const q = useQuery({ queryKey: ['declarations', f.values], queryFn: () => get<Page<any>>('/declarations' + qs(f.values)) }); const cats = useQuery({ queryKey: ['categories'], queryFn: () => get<any[]>('/categories') });
+  return <><PageHead title="Déclarations des déchets" sub="Les quantités sont des estimations saisies par les producteurs." />
+    <Filters f={f}><SearchBox f={f} label="Déclarant, adresse ou référence" /><FilterSelect f={f} k="status" label="Statut" options={Object.entries(DECLARATION)} /><FilterSelect f={f} k="category" label="Catégorie" options={(cats.data ?? []).map((c) => [c.id, c.label])} /><FilterSelect f={f} k="type" label="Type d'utilisateur" options={Object.entries(USER_TYPES)} /><FilterDates f={f} /></Filters>
+    <Query q={q}>{(d) => <section className="panel flush"><Table rows={d.items} onRow={(r) => nav(`/declarations/${r.id}`)} empty="Aucune déclaration" hint="Les déclarations envoyées depuis l'application mobile apparaissent ici." cols={[{ h: 'Référence', c: (r) => ref('DEC', r.id) }, { h: 'Déclarant', c: (r) => <span>{r.user_name}<small>{USER_TYPES[r.user_type]}</small></span> }, { h: 'Catégorie', c: (r) => r.category_label }, { h: 'Quantité estimée', num: true, c: (r) => kg(r.estimated_kg) }, { h: 'Date', c: (r) => date(r.created_at) }, { h: 'Statut', c: (r) => <Status value={r.status} labels={DECLARATION} /> }]} /><Pager {...d} onPage={(p) => f.set('page', String(p))} /></section>}</Query></>;
+}
+
+export function DeclarationDetail() {
+  const { id } = useParams(); const can = useCan(); const [m, setM] = useState<'edit' | 'reject' | null>(null); const close = () => { setM(null); act.reset(); };
+  const q = useQuery({ queryKey: ['declaration', id], queryFn: () => get(`/declarations/${id}`) }); const cats = useQuery({ queryKey: ['categories'], queryFn: () => get<any[]>('/categories') });
+  const act = useAction({ done: (r) => (m === 'edit' ? 'Déclaration modifiée.' : r.status === 'VALIDEE' ? 'Déclaration validée.' : 'Déclaration rejetée.'), after: () => setM(null) });
+  return <Query q={q}>{(d: any) => { const open = ['SOUMISE', 'VALIDEE'].includes(d.status) && can('declarations.manage');
+    return <><PageHead title={ref('DEC', d.id)} sub={<><Status value={d.status} labels={DECLARATION} /> {d.rejection_reason && `Motif : ${d.rejection_reason}`}</>}>{open && <><Button kind="plain" onClick={() => setM('edit')}>Modifier</Button><Button kind="plain" onClick={() => setM('reject')}>Rejeter</Button>{d.status === 'SOUMISE' && <Button busy={act.busy} onClick={() => act.run('POST', `/declarations/${d.id}/review`, { decision: 'VALIDEE' })}>Valider</Button>}</>}</PageHead>
+      <div className="split"><section className="panel"><h2>Détails</h2><Facts items={[['Déclarant', d.user_name], ['Type', USER_TYPES[d.user_type]], ['Catégorie', d.category_label], ['Quantité estimée', kg(d.estimated_kg)], ['Quantité collectée', d.collected_kg === null ? 'Non confirmée' : kg(d.collected_kg)], ['Date souhaitée', date(d.preferred_date)], ['Adresse de collecte', d.address], ['Description', d.description], ['Informations', d.extra_info], ['Collecte', d.request_id && <Link to={`/collectes/${d.request_id}`}>{ref('COL', d.request_id)}</Link>]]} />{d.has_photo && <img className="photo" src={`/api/declarations/${d.id}/photo`} alt="Photo jointe à la déclaration" />}</section>
+        <section className="panel"><h2>Historique</h2><ol className="timeline">{d.history.map((h: any) => <li key={h.id}>{action(h.action)}<small>{h.user_name}, {dateTime(h.created_at)}</small>{Object.keys(h.details).length > 0 && <small>{details(h.details)}</small>}</li>)}</ol></section></div>
+      {m === 'edit' && <Modal title="Modifier la déclaration" onClose={close}><Form initial={d} submit="Enregistrer" busy={act.busy} error={act.error} onCancel={close} onSubmit={(v) => act.run('PATCH', `/declarations/${d.id}`, v)} fields={[{ k: 'category_id', label: 'Catégorie', type: 'select', required: true, options: (cats.data ?? []).map((c) => [c.id, c.label]) }, { k: 'estimated_kg', label: 'Quantité estimée (kg)', type: 'number', min: 0.01, required: true }, { k: 'address', label: 'Adresse de collecte', required: true, full: true }, { k: 'preferred_date', label: 'Date souhaitée', type: 'date', required: true }, { k: 'description', label: 'Description', type: 'textarea' }]} /></Modal>}
+      {m === 'reject' && <Modal title="Rejeter la déclaration" onClose={close}><Form submit="Rejeter la déclaration" busy={act.busy} error={act.error} onCancel={close} onSubmit={(v) => act.run('POST', `/declarations/${d.id}/review`, { decision: 'REJETEE', ...v })} fields={[{ k: 'reason', label: 'Motif du rejet', type: 'textarea', required: true, hint: 'Le déclarant recevra ce motif.' }]} /></Modal>}</>; }}</Query>;
+}

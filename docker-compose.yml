@@ -1,0 +1,8 @@
+# Base PostgreSQL locale pour le développement : docker compose up -d
+services:
+  db:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: composte, POSTGRES_PASSWORD: composte, POSTGRES_DB: composte_plus }
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["donnees:/var/lib/postgresql/data"]
+volumes: { donnees: {} }

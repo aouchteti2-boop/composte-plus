@@ -1,0 +1,40 @@
+name: Vérification
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+
+jobs:
+  backend-web:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: composte, POSTGRES_PASSWORD: composte, POSTGRES_DB: composte_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U composte" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm run typecheck && npm test
+        working-directory: backend
+      - run: npm ci && npm run build
+        working-directory: web
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Tests et compilation
+        working-directory: android
+        env:
+          # Variable facultative du dépôt GitHub, par exemple https://votre-domaine/api/
+          API_URL: ${{ vars.API_URL || 'http://10.0.2.2:4000/api/' }}
+        run: chmod +x gradlew && ./gradlew testDebugUnitTest assembleDebug "-PAPI_URL=$API_URL" --stacktrace
+      - uses: actions/upload-artifact@v4
+        with: { name: composte-plus-apk, path: android/app/build/outputs/apk/debug/app-debug.apk }
