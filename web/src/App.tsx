@@ -10,6 +10,7 @@ import { Collections, CollectionDetail } from './pages/Collections';
 import { Articles } from './pages/Content';
 import { Declarations, DeclarationDetail } from './pages/Declarations';
 import { Distributions } from './pages/Distributions';
+import { Landing } from './pages/Landing';
 import { Journal, Notifications } from './pages/Misc';
 import { Parametres } from './pages/Settings';
 import { Actors, Centres, Users } from './pages/People';
@@ -47,7 +48,8 @@ export function App() {
   useEffect(() => { const h = () => setMe(null); window.addEventListener('session-expiree', h); return () => window.removeEventListener('session-expiree', h); }, [setMe]);
   if (me.error) return <div className="content"><ErrorBox error={me.error} retry={me.refetch} /></div>;
   if (me.data === undefined) return <Loading />;
-  if (!me.data) return <Auth onLogin={setMe} />;
+  // Visiteur : page d'accueil publique. Toute autre adresse demande une connexion, puis s'ouvre normalement.
+  if (!me.data) return <Routes><Route path="/" element={<Landing />} /><Route path="*" element={<Auth onLogin={setMe} />} /></Routes>;
   return <MeCtx.Provider value={me.data}><Shell me={me.data} logout={async () => { try { await api('POST', '/auth/logout'); } finally { setMe(null); } }} /></MeCtx.Provider>;
 }
 
@@ -70,7 +72,7 @@ function Shell({ me, logout }: { me: Me; logout: () => void }) {
         <NavLink className="icon bell" to="/notifications" aria-label={`Notifications, ${notif.data?.unread ?? 0} non lues`}><Bell size={21} />{notif.data?.unread > 0 && <span className="dot">{notif.data.unread > 99 ? '99+' : notif.data.unread}</span>}</NavLink>
         <NavLink className="who" to="/parametres"><Avatar name={me.full_name} big /><span>{me.full_name}<small>{me.role_label}</small></span></NavLink><button className="icon" aria-label="Se déconnecter" title="Se déconnecter" onClick={logout}><LogOut size={20} /></button></div>
       <main className="content"><Suspense fallback={<Loading />}><Routes>
-        <Route path="/" element={<Navigate to={items[0].to} replace />} />
+        <Route path="/" element={<Navigate to={items[0].to} replace />} /><Route path="/connexion" element={<Navigate to={items[0].to} replace />} />
         {R('/tableau-de-bord', ['stats.view'], <Dashboard />)}{R('/declarations', ['declarations.manage'], <Declarations />)}<Route path="/declarations/:id" element={<DeclarationDetail />} />
         <Route path="/collectes" element={<Collections />} /><Route path="/collectes/:id" element={<CollectionDetail />} />
         {R('/lots', ['batches.manage'], <Batches />)}{R('/lots/:id', ['batches.manage'], <BatchDetail />)}{R('/distribution', ['distributions.manage'], <Distributions />)}

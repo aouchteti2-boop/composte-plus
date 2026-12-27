@@ -47,9 +47,11 @@ export function Ring({ value, text, tone = 'var(--feuille)' }: { value: number |
 }
 
 /** Dawra, la mascotte (images rendues par mascotte/dawra.py). Elle flotte, cligne des yeux et saute quand on la touche. */
-export function Dawra({ pose, size, className = '' }: { pose: 'dodo' | 'sourire' | 'salut' | 'saut' | 'seau'; size: number; className?: string }) {
+export type Pose = 'dodo' | 'eveil' | 'germe' | 'sourire' | 'salut' | 'saut' | 'seau';
+const BLINK: Partial<Record<Pose, string>> = { sourire: 'clin', eveil: 'eveil-clin', germe: 'germe-clin' };
+export function Dawra({ pose, size, className = '' }: { pose: Pose; size: number; className?: string }) {
   const [jump, setJump] = useState(0);
-  return <span className={`dawra ${className}`} style={{ width: size, height: size }} onClick={() => setJump((n) => n + 1)}><span key={jump} className={jump ? 'hop' : ''}><img src={`/dawra/${pose}.webp`} alt="Dawra, la mascotte" width={size} height={size} />{pose === 'sourire' && <img className="blink" src="/dawra/clin.webp" alt="" width={size} height={size} />}</span></span>;
+  return <span className={`dawra ${className}`} style={{ width: size, height: size }} onClick={() => setJump((n) => n + 1)}><span key={jump} className={jump ? 'hop' : ''}><img src={`/dawra/${pose}.webp`} alt="Dawra, la mascotte" width={size} height={size} />{BLINK[pose] && <img className="blink" src={`/dawra/${BLINK[pose]}.webp`} alt="" width={size} height={size} />}</span></span>;
 }
 
 /** Coupe de sol illustrée : les déchets deviennent terre. */

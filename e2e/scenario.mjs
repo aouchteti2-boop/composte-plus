@@ -17,7 +17,7 @@ const browser = await chromium.launch(); const errors = [];
 async function login(email, password) {
   const ctx = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1360, height: 900 } }); const p = await ctx.newPage(); p.setDefaultTimeout(8000);
   p.on('pageerror', (e) => errors.push(e.message)); p.on('response', (r) => r.status() >= 500 && errors.push(`${r.status()} ${r.url()}`));
-  await p.goto(BASE); await p.getByLabel('Adresse e-mail').fill(email); await p.getByLabel('Mot de passe').fill(password); await p.getByRole('button', { name: 'Se connecter' }).click(); await p.locator('.shell').waitFor(); return p;
+  await p.goto(BASE + '/connexion'); await p.getByLabel('Adresse e-mail').fill(email); await p.getByLabel('Mot de passe').fill(password); await p.getByRole('button', { name: 'Se connecter' }).click(); await p.locator('.shell').waitFor(); return p;
 }
 const toast = (p, t) => p.locator('.toast', { hasText: t }).waitFor();
 const menu = (p, t) => p.locator('.side').getByRole('link', { name: t, exact: true }).click();
