@@ -17,6 +17,18 @@ object Lang {
     private val memo = ConcurrentHashMap<String, String>()
     private val hole = Regex("""\{(\d?)\}""")
 
+    /** {} accepte n'importe quelle valeur, {#} seulement une quantité ou une date. */
+    private val slot = Regex("""\{#?\}""")
+    private fun pattern(key: String): Regex {
+        val out = StringBuilder("^")
+        var at = 0
+        for (m in slot.findAll(key)) {
+            out.append(Regex.escape(key.substring(at, m.range.first))).append(if (m.value == "{}") "(.+?)" else """([\d\s.,/%–\u0600-\u06ff]+?(?: kg)?)""")
+            at = m.range.last + 1
+        }
+        return Regex(out.append(Regex.escape(key.substring(at))).append("$").toString())
+    }
+
     val locale: Locale get() = if (arabic) Locale("ar", "TN") else Locale.FRANCE
 
     private fun prefs(context: Context) = context.getSharedPreferences("reglages", Context.MODE_PRIVATE)
@@ -36,8 +48,8 @@ object Lang {
     private fun clean(s: String) = s.replace('’', '\'').replace('\u00a0', ' ').replace('\u202f', ' ').replace(Regex("""\s+"""), " ").trim()
     internal fun install(raw: Map<String, String>) {
         memo.clear()
-        exact = raw.filterKeys { "{}" !in it }.mapKeys { clean(it.key) }
-        rules = raw.filterKeys { "{}" in it }.map { (k, v) -> Regex(clean(k).split("{}").joinToString("(.+?)", "^", "$") { Regex.escape(it) }) to v }.sortedByDescending { it.first.pattern.length }
+        exact = raw.filterKeys { !slot.containsMatchIn(it) }.mapKeys { clean(it.key) }
+        rules = raw.filterKeys { slot.containsMatchIn(it) }.map { (k, v) -> pattern(clean(k)) to v }.sortedByDescending { it.first.pattern.length }
     }
     fun translate(s: String): String {
         if (s.none { it in 'A'..'Z' || it in 'a'..'z' }) return s

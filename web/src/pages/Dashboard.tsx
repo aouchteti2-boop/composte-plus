@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { useMe } from '../App';
 import { Avatar, Category, Kompi, Flow, Ring, type Pose } from '../art';
 import { get, qs } from '../api';
+import { locale } from '../i18n';
 import { action, BATCH, COLLECTION, date, dateTime, kg, month, num, pct, plural, today, USER_TYPES } from '../format';
 import { Empty, FilterDates, Filters, FilterSelect, Period, Query, Status, useFilters } from '../ui';
 
@@ -22,7 +23,7 @@ function Hero({ t, name }: { t: any; name: string }) {
     : t.to_assign.count ? ['salut', <>{plural(t.to_assign.count, 'demande attend', 'demandes attendent')} un agent de collecte.</>, t.to_assign.count === 1 ? `/collectes/${t.to_assign.items[0].id}` : '#affecter', t.to_assign.count === 1 ? 'Ouvrir la demande' : 'Choisir les agents']
     : t.unbatched_kg > 0 ? ['seau', <>{kg(t.unbatched_kg)} de déchets pesés attendent un lot de compost.</>, '/lots', 'Voir les lots'] : ['saut', 'Tout est à jour. Beau travail !', '/statistiques', 'Voir les rapports'];
   return <section className="hero"><div className="hero-sun" aria-hidden /><svg className="hero-hills" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden><path d="M0 60C200 6 420 52 640 34S1010 6 1200 40V150H0Z" fill="#9fc56a" /><path d="M0 92C230 44 480 104 720 74S1050 58 1200 84V150H0Z" fill="#3f9a5f" /><path d="M0 126C260 92 520 142 790 114S1080 106 1200 122V150H0Z" fill="#147a4c" /></svg>
-    <div className="hero-text"><h1>Bonjour {name}</h1><p>{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Tunis' })}</p><div className="bubble"><strong>Kompi</strong><span>{say[1]}</span>{say[2].startsWith('#') ? <a className="btn primary" href={say[2]}>{say[3]}</a> : <Link className="btn primary" to={say[2]}>{say[3]}</Link>}</div></div><Kompi pose={say[0]} size={270} /></section>;
+    <div className="hero-text"><h1>Bonjour {name}</h1><p>{new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Tunis' })}</p><div className="bubble"><strong>Kompi</strong><span>{say[1]}</span>{say[2].startsWith('#') ? <a className="btn primary" href={say[2]}>{say[3]}</a> : <Link className="btn primary" to={say[2]}>{say[3]}</Link>}</div></div><Kompi pose={say[0]} size={270} /></section>;
 }
 
 function Today() {

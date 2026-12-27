@@ -21,8 +21,9 @@ export function Footer() {
 }
 
 type Section = [string, ReactNode];
-const contact = SITE.email ? <>Écrivez à <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</> : <>Adressez votre demande à l'administrateur de la plateforme.</>;
-const PAGES: Record<string, { title: string; intro: string; sections: Section[] }> = {
+/** Construites à l'affichage, une fois le dictionnaire chargé. */
+const makePages = (): Record<string, { title: string; intro: string; sections: Section[] }> => { const contact = SITE.email ? <>Écrivez à <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</> : <>Adressez votre demande à l'administrateur de la plateforme.</>;
+return {
   conditions: { title: "Conditions d'utilisation", intro: "Ces conditions s'appliquent au site et à l'application Android COMPOSTE PLUS. En créant un compte, vous les acceptez.", sections: [
     ['Le service', <p>COMPOSTE PLUS permet de déclarer des déchets organiques, de demander leur collecte, de suivre leur compostage et d'enregistrer la distribution du compost. Le service met en relation les producteurs de déchets, les agents de collecte, les centres de compostage et les bénéficiaires.</p>],
     ['Votre compte', <><p>Vous donnez des informations exactes et vous les tenez à jour. Votre compte est personnel : gardez votre mot de passe secret.</p><p>Les comptes des agents, des gestionnaires et des administrateurs sont créés par l'administration de la plateforme.</p></>],
@@ -52,13 +53,14 @@ const PAGES: Record<string, { title: string; intro: string; sections: Section[] 
     ['Hébergement', <ul><li>Site et API : Render Services, Inc., <Out href="https://render.com">render.com</Out></li><li>Base de données : Neon, <Out href="https://neon.com">neon.com</Out></li><li>Fonds de carte : <Out href="https://www.openstreetmap.org/copyright">OpenStreetMap et ses contributeurs</Out></li><li>Fichier de l'application Android : GitHub, <Out href="https://github.com">github.com</Out></li></ul>],
     ['Propriété', <p>Le nom, le logo, la mascotte Kompi et l'interface appartiennent à COMPOSTE PLUS. Les polices Bricolage Grotesque et Instrument Sans et les icônes Lucide sont utilisées sous licence libre.</p>],
     ['Textes de référence', <ul><li><Out href={LAW.dechets}>Loi n° 96-41 du 10 juin 1996</Out>, relative aux déchets et au contrôle de leur gestion et de leur élimination, modifiée notamment par la loi n° 2001-14 du 30 janvier 2001.</li><li><Out href={LAW.donnees}>Loi organique n° 2004-63 du 27 juillet 2004</Out>, portant sur la protection des données à caractère personnel.</li></ul>]] },
-};
+}; };
+let pages: ReturnType<typeof makePages> | null = null;
 const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-');
 
-export function Legal({ page }: { page: keyof typeof PAGES }) {
-  const p = PAGES[page]; useEffect(() => { document.title = `${p.title} | COMPOSTE PLUS`; window.scrollTo(0, 0); }, [p]);
-  return <div className="lp legal"><header className="lp-nav solid"><div className="lp-in"><Brand /><LangSwitch /><Link className="btn plain" to="/">Retour à l'accueil</Link></div></header>
-    <main className="lp-in"><aside><nav aria-label="Pages légales">{Object.entries(PAGES).map(([k, v]) => <NavLink key={k} to={`/${k}`}>{v.title}</NavLink>)}</nav></aside>
+export function Legal({ page }: { page: string }) {
+  const all = (pages ??= makePages()); const p = all[page]; useEffect(() => { document.title = `${p.title} | COMPOSTE PLUS`; window.scrollTo(0, 0); }, [p]);
+  return <div className="lp legal"><header className="lp-nav solid"><div className="lp-in"><Brand /><LangSwitch /><Link className="btn plain" to="/">Accueil</Link></div></header>
+    <main className="lp-in"><aside><nav aria-label="Pages légales">{Object.entries(all).map(([k, v]) => <NavLink key={k} to={`/${k}`}>{v.title}</NavLink>)}</nav></aside>
       <article><h1>{p.title}</h1><p className="intro">{p.intro}</p><small>Dernière mise à jour : {SITE.maj}</small>{p.sections.map(([t, c], i) => <section key={t} id={slug(t)}><h2>{i + 1}. {t}</h2>{c}</section>)}</article></main><Footer /></div>;
 }
-export const LEGAL_PAGES = Object.keys(PAGES);
+export const LEGAL_PAGES = ['conditions', 'confidentialite', 'cookies', 'mentions-legales'];

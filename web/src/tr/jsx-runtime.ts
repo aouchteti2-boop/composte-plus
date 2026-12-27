@@ -5,11 +5,12 @@ import { lang, t } from '../i18n';
 
 export { Fragment };
 export type { ReactJSX as JSX };
-const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+const ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'data-h'];
 const text = (c: any): any => (typeof c === 'string' ? t(c) : Array.isArray(c) ? c.map(text) : c);
 function props(type: any, p: any) {
-  if (lang === 'fr' || (typeof type !== 'string' && type !== Fragment) || p.translate === 'no') return p;
+  if (lang === 'fr' || p.translate === 'no') return p;
   const o = { ...p }; if (o.children !== undefined) o.children = text(o.children);
+  if (typeof type !== 'string') return o; // composant (lien, bouton) : seuls ses enfants sont traduits ici
   for (const a of ATTRS) if (typeof o[a] === 'string') o[a] = t(o[a]);
   return o;
 }

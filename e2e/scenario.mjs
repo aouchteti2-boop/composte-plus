@@ -43,7 +43,7 @@ await menu(admin, 'Demandes de collecte'); await admin.getByRole('button', { nam
 { const d = admin.getByRole('dialog'); await d.getByLabel('Agent de collecte').selectOption({ label: 'Agent Test' }); await d.getByLabel('Centre de destination').selectOption({ label: 'Centre Test' }); await button(d, 'Planifier la collecte').click(); await toast(admin, 'Collecte planifiée'); }
 assert.equal((await citizen('GET', `/collections/${col.id}`)).status, 'PLANIFIEE'); step(4, 'L’administrateur affecte un agent');
 
-const agent = await login('agent@test.tn', PASS); await agent.locator('.cell-link').first().click(); await button(agent, 'Commencer la collecte').click(); await button(agent.getByRole('dialog'), 'Commencer la collecte').click(); await toast(agent, 'Collecte commencée');
+const agent = await login('agent@test.tn', PASS); await agent.goto(new URL('/collectes', agent.url()).href); await agent.locator('.cell-link').first().click(); await button(agent, 'Commencer la collecte').click(); await button(agent.getByRole('dialog'), 'Commencer la collecte').click(); await toast(agent, 'Collecte commencée');
 await button(agent, 'Confirmer la collecte').click(); await agent.getByRole('dialog').getByLabel(cats[0].label).fill('46.5'); await agent.getByRole('dialog').getByRole('button', { name: /Confirmer 46,5/ }).click(); await toast(agent, 'Collecte confirmée');
 assert.equal((await citizen('GET', '/stats/me')).collected_kg, 46.5); step(5, 'L’agent confirme 46,5 kg');
 

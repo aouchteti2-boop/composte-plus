@@ -12,10 +12,11 @@ export async function loadLang() {
   try { install(await (await fetch('/i18n/ar.json')).json()); } catch { /* sans dictionnaire, le français reste affiché */ }
   if (import.meta.env.DEV || location.hostname === 'localhost') (window as any).manquants = missing;
 }
-/** Une clé avec {} accepte n'importe quelle valeur à cet endroit : « Prévue le {} ». */
+const NUM = '([\\d\\s.,/%–\\u0600-\\u06ff]+?(?: kg)?)';
+/** Une clé avec {} accepte n'importe quelle valeur à cet endroit (« Bonjour {} »), et {#} seulement une quantité ou une date. */
 export function install(d: Record<string, string>) {
   dict = {}; rules = []; memo.clear();
-  for (const [k, v] of Object.entries(d)) { const n = norm(k); if (!n.includes('{}')) dict[n] = v; else rules.push([new RegExp('^' + n.split('{}').map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$'), v]); }
+  for (const [k, v] of Object.entries(d)) { const n = norm(k); if (!/\{#?\}/.test(n)) dict[n] = v; else rules.push([new RegExp('^' + n.split(/(\{#?\})/).map((x) => (x === '{}' ? '(.+?)' : x === '{#}' ? NUM : x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('') + '$'), v]); }
   rules.sort((a, b) => b[0].source.length - a[0].source.length);
 }
 export function t(s: string): string {

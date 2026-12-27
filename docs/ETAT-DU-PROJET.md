@@ -6,6 +6,7 @@
 - Page d'accueil publique du site, avec Kompi et le lien vers l'APK
 - Application web : les neuf modules, la page ODD et les exports
 - Application Android en Kotlin : tous les écrans des sept modules, et un espace bénéficiaire
+- Carte et tournées, codes QR, pesée hors connexion, notifications, classement, version arabe
 - Données de démonstration, tests automatisés, documentation, fichiers de déploiement
 
 ## À faire avant la soutenance
@@ -17,8 +18,9 @@
 
 ## Limites connues
 
-- Les notifications s'affichent dans l'application. Il n'y a pas de notification push quand elle est fermée : cela demanderait un projet Firebase.
-- L'application Android exige une connexion Internet.
+- Application fermée, Android vérifie les nouveautés environ toutes les 15 minutes : l'alerte n'est pas immédiate.
+- L'application Android exige une connexion Internet. Le mode hors connexion concerne l'agent, sur le web.
+- Les rapports exportés (PDF, CSV) et les textes saisis par les utilisateurs ne sont pas traduits en arabe.
 - Une collecte confirmée ou une distribution enregistrée ne se corrige pas depuis l'interface.
 - L'espace web est réservé aux professionnels : un producteur utilise l'application Android.
 - Les champs de date du web suivent la langue du navigateur.
