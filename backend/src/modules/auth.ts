@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { randomInt } from 'node:crypto';
 import { Router } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { authenticate, COOKIE, cookieOptions, newToken, sha256 } from '../lib/auth.js';
 import { config } from '../lib/config.js';
@@ -18,6 +18,8 @@ const ORG_TYPES = ['RESTAURANT', 'CAFE', 'MARCHE', 'COMMERCE', 'ECOLE', 'INSTITU
 
 const limiter = rateLimit({
   windowMs: 15 * 60_000, limit: 20, standardHeaders: true, legacyHeaders: false, skip: () => config.isTest,
+  // Render place chaque requête derrière Cloudflare, qui fournit l'adresse réelle du visiteur : sans elle, tous partageraient la même limite.
+  keyGenerator: (req) => ipKeyGenerator((process.env.RENDER && req.get('cf-connecting-ip')) || req.ip || ''),
   message: { code: 'TROP_DE_TENTATIVES', message: 'Trop de tentatives. Réessayez dans quelques minutes.' },
 });
 

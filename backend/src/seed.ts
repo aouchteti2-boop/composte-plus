@@ -5,7 +5,9 @@ import { many, one, pool, tx, type Db } from './lib/db.js';
 import { migrate } from './migrate.js';
 import { ARTICLES } from './seed-articles.js';
 
-export const DEMO_PASSWORD = 'Demo2026!';
+// Le mot de passe par défaut est public (README-DEV) : un serveur en ligne doit définir le sien.
+const DEFAULT_PASSWORD = 'Demo2026!';
+export const DEMO_PASSWORD = process.env.DEMO_PASSWORD || DEFAULT_PASSWORD;
 const DOMAIN = 'demo.composteplus.test';
 
 const day = (offset: number) => new Date(Date.now() + offset * 86400_000).toISOString().slice(0, 10);
@@ -166,6 +168,7 @@ async function seed(db: Db) {
 
 try {
   if (config.isProd && process.env.ALLOW_DEMO_DATA !== 'true') throw new Error('Refusé en production. Pour une démonstration publique, définir ALLOW_DEMO_DATA=true.');
+  if (config.isProd && (DEMO_PASSWORD === DEFAULT_PASSWORD || DEMO_PASSWORD.length < 12)) throw new Error('En ligne, définir DEMO_PASSWORD avec au moins 12 caractères, différent de celui du README-DEV.');
   await migrate();
   // Une répétition de la démonstration crée des comptes ordinaires : --force confirme leur suppression.
   if (await one(pool, 'SELECT 1 FROM users WHERE NOT is_demo') && !(process.argv.includes('--reset') && process.argv.includes('--force')))
@@ -175,5 +178,5 @@ try {
   }
   if (await one(pool, 'SELECT 1 FROM users')) throw new Error('Des données de démonstration existent déjà. Ajoutez "-- --reset" pour les recréer.');
   await tx(seed);
-  console.log(`Données de démonstration créées. Comptes : admin@${DOMAIN}, etc. Mot de passe : ${DEMO_PASSWORD}`);
+  console.log(`Données de démonstration créées. Comptes : admin@${DOMAIN}, etc. ${config.isProd ? 'Mot de passe : variable DEMO_PASSWORD.' : `Mot de passe : ${DEMO_PASSWORD}`}`);
 } catch (e: any) { console.error('Échec :', e.message); process.exitCode = 1; } finally { await pool.end(); }

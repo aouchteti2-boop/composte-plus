@@ -1,13 +1,16 @@
-# Déploiement Render (https://render.com). DATABASE_URL et SMTP_URL sont à saisir dans l'interface, jamais ici.
+# Déploiement Render (https://render.com). DATABASE_URL, DEMO_PASSWORD et SMTP_URL sont à saisir dans l'interface, jamais ici.
 services:
   - type: web
     name: composte-plus
     runtime: docker
     plan: free
+    region: frankfurt
     healthCheckPath: /api/health
     envVars:
       - { key: NODE_ENV, value: production }
       - { key: DATABASE_URL, sync: false }
       - { key: DATABASE_SSL, value: "true" }
+      - { key: ALLOW_DEMO_DATA, value: "true" }
+      - { key: DEMO_PASSWORD, sync: false }
       - { key: SMTP_URL, sync: false }
       - { key: MAIL_FROM, sync: false }

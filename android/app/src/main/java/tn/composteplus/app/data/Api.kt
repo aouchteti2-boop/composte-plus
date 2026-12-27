@@ -81,7 +81,7 @@ suspend fun <T> apiCall(block: suspend () -> T): T = try {
 
 fun createApi(baseUrl: String, token: () -> String?, onExpired: () -> Unit): ComposteApi {
     val http = OkHttpClient.Builder()
-        .connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(30, TimeUnit.SECONDS).readTimeout(90, TimeUnit.SECONDS) // L'hébergement gratuit met jusqu'à une minute à se réveiller.
         .addInterceptor { chain ->
             // Un 401 à la connexion signifie "mot de passe incorrect", pas "session expirée".
             val current = if (chain.request().url().encodedPath().endsWith("/auth/login")) null else token()
