@@ -12,8 +12,8 @@ android {
         applicationId = "tn.composteplus.app"
         minSdk = 28
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         buildConfigField("String", "API_URL", "\"${providers.gradleProperty("API_URL").get()}\"")
     }
     buildTypes {
@@ -26,6 +26,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    // Dictionnaire arabe partagé avec le site.
+    sourceSets { getByName("main") { assets.srcDir("../../web/public/i18n") } }
     buildFeatures { compose = true; buildConfig = true }
 }
 
@@ -40,5 +42,7 @@ dependencies {
     implementation(libs.coroutines.android)
     implementation(libs.retrofit)
     implementation(libs.retrofit.gson)
+    implementation(libs.work.runtime)
+    implementation(libs.zxing.core)
     testImplementation(libs.junit)
 }

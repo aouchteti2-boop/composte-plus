@@ -3,9 +3,11 @@ import { Apple, Beef, Check, Coffee, Download, Droplet, Egg, Factory, House, Lea
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { get } from '../api';
-import { CategoryIcon, Dawra, Flow, type Pose } from '../art';
-import type { DawraScene } from '../dawra3d';
+import { CategoryIcon, Kompi, Flow, type Pose } from '../art';
+import type { KompiScene } from '../kompi3d';
 import { kg, num } from '../format';
+import { rtl, t } from '../i18n';
+import { LangSwitch } from '../lang';
 import { APK } from '../site';
 import '../landing.css';
 import { Brand, Footer } from './Legal';
@@ -57,35 +59,35 @@ function Share() {
   return <div className="mini share" ref={ref}><div className="mini-n"><strong><Count to={18.6} on={on} digits={1} /> kg</strong><span>de compost produit</span></div><div className="bar" aria-hidden><i style={{ width: on ? '53.8%' : 0 }} /></div><div className="two"><span><b>10 kg</b> remis à un agriculteur</span><span><b>8,6 kg</b> encore en stock</span></div></div>;
 }
 const STEPS: { pose: Pose; title: string; text: string; card: () => ReactNode; tone: string }[] = [
-  { pose: 'dodo', tone: 'l1', title: 'Vous déclarez', text: "Choisissez une catégorie, estimez le poids, demandez la collecte. Dawra dort encore : rien n'est confirmé.", card: Declare },
-  { pose: 'eveil', tone: 'l2', title: "L'agent pèse", text: 'Il passe à la date prévue et pèse vos déchets sur place. Dawra se réveille et se remplit d’épluchures.', card: Weigh },
-  { pose: 'germe', tone: 'l3', title: 'Le centre composte', text: 'Vos déchets rejoignent un lot. Ils deviennent de la terre, et Dawra germe.', card: Compost },
-  { pose: 'sourire', tone: 'l4', title: 'La terre les retrouve', text: 'Le compost est pesé, puis remis aux agriculteurs. Dawra fleurit, et le cycle peut recommencer.', card: Share },
+  { pose: 'dodo', tone: 'l1', title: 'Vous déclarez', text: "Choisissez une catégorie, estimez le poids, demandez la collecte. Kompi dort encore : rien n'est confirmé.", card: Declare },
+  { pose: 'eveil', tone: 'l2', title: "L'agent pèse", text: 'Il passe à la date prévue et pèse vos déchets sur place. Kompi se réveille et se remplit d’épluchures.', card: Weigh },
+  { pose: 'germe', tone: 'l3', title: 'Le centre composte', text: 'Vos déchets rejoignent un lot. Ils deviennent de la terre, et Kompi germe.', card: Compost },
+  { pose: 'sourire', tone: 'l4', title: 'La terre les retrouve', text: 'Le compost est pesé, puis remis aux agriculteurs. Kompi fleurit, et le cycle peut recommencer.', card: Share },
 ];
 //        accueil          1               2              3               4
 const PLACE = [[.46, -.1, .84], [-.46, -.06, .82], [.46, -.06, .82], [-.46, -.08, .82], [.46, -.08, .82]];
 
-/** Scène 3D : une seule Dawra accompagne la descente, de l'herbe jusque dans la terre. */
+/** Scène 3D : un seul Kompi accompagne la descente, de l'herbe jusque dans la terre. */
 function Story() {
   const wrap = useRef<HTMLDivElement>(null); const canvas = useRef<HTMLCanvasElement>(null); const [state, set] = useState<'' | 'hero' | 'story'>('');
   useEffect(() => {
-    if (calm()) return; const wide = matchMedia('(min-width: 901px)'); let scene: DawraScene | undefined; let dead = false; let queued = false;
+    if (calm()) return; const wide = matchMedia('(min-width: 901px)'); let scene: KompiScene | undefined; let dead = false; let queued = false;
     const place = () => {
       queued = false; if (!scene || !wrap.current) return;
       if (!wide.matches) { scene.target = { stage: 0, x: 0, y: -.02, size: .84 }; return; }
       const mid = innerHeight / 2; const c = [...wrap.current.querySelectorAll<HTMLElement>('[data-step]')].map((e) => { const b = e.getBoundingClientRect(); return b.top + b.height / 2; });
       let s = 0; for (let i = 0; i < 4; i++) { const k = Math.min(1, Math.max(0, (mid - c[i]) / (c[i + 1] - c[i]))); const e = Math.min(1, Math.max(0, (k - .22) / .56)); s += e * e * (3 - 2 * e); }
       const i = Math.min(3, Math.floor(s)), k = s - i; const m = (j: 0 | 1 | 2) => PLACE[i][j] + (PLACE[i + 1][j] - PLACE[i][j]) * k;
-      scene.target = { stage: s, x: m(0), y: m(1), size: m(2) };
+      scene.target = { stage: s, x: rtl ? -m(0) : m(0), y: m(1), size: m(2) };
     };
     const ask = () => { if (!queued) { queued = true; requestAnimationFrame(place); } }; const mode = () => { if (scene) set(wide.matches ? 'story' : 'hero'); ask(); };
-    import('../dawra3d').then(({ DawraScene }) => { if (dead) return; try { scene = new DawraScene(canvas.current!, mode); } catch { return; } ask(); if (location.hostname === 'localhost') (window as any).dawra = scene; }).catch(() => {});
+    import('../kompi3d').then(({ KompiScene }) => { if (dead) return; try { scene = new KompiScene(canvas.current!, mode); } catch { return; } ask(); if (location.hostname === 'localhost') (window as any).kompi = scene; }).catch(() => {});
     addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); wide.addEventListener('change', mode);
     return () => { dead = true; scene?.dispose(); removeEventListener('scroll', ask); removeEventListener('resize', ask); wide.removeEventListener('change', mode); };
   }, []);
   return <div className={`story ${state && `is-${state}`}`} ref={wrap}><div className="stage-track"><div className="stage"><canvas ref={canvas} aria-hidden /></div></div>
-    <section className="lp-hero" id="haut" data-step><Sky /><div className="lp-in hero-row"><div><h1>Vos déchets d'aujourd'hui, la terre de demain.</h1><p>COMPOSTE PLUS relie ceux qui trient, ceux qui collectent et ceux qui cultivent. Suivez vos épluchures jusqu'au compost.</p><div className="lp-cta"><a className="btn primary" href="#application">Obtenir l'application</a><a className="btn plain" href="#cycle">Descendre avec Dawra</a></div></div><Dawra pose="salut" size={560} className="flat" /></div></section>
-    {STEPS.map((s, i) => <section key={s.title} className={`lp-layer ${s.tone}`} data-step id={i ? undefined : 'cycle'}><Wave d={i} /><Ground i={i} /><div className="lp-in lp-row"><Dawra pose={s.pose} size={340} className="flat" /><div className="say">{i === 0 && <p className="ex">Suivons 50 kg d'épluchures.</p>}<h2>{s.title}</h2><p>{s.text}</p><s.card /></div></div></section>)}
+    <section className="lp-hero" id="haut" data-step><Sky /><div className="lp-in hero-row"><div><h1>Vos déchets d'aujourd'hui, la terre de demain.</h1><p>COMPOSTE PLUS relie ceux qui trient, ceux qui collectent et ceux qui cultivent. Suivez vos épluchures jusqu'au compost.</p><div className="lp-cta"><a className="btn primary" href="#application">Obtenir l'application</a><a className="btn plain" href="#cycle">Descendre avec Kompi</a></div></div><Kompi pose="salut" size={560} className="flat" /></div></section>
+    {STEPS.map((s, i) => <section key={s.title} className={`lp-layer ${s.tone}`} data-step id={i ? undefined : 'cycle'}><Wave d={i} /><Ground i={i} /><div className="lp-in lp-row"><Kompi pose={s.pose} size={340} className="flat" /><div className="say">{i === 0 && <p className="ex">Suivons 50 kg d'épluchures.</p>}<h2>{s.title}</h2><p>{s.text}</p><s.card /></div></div></section>)}
   </div>;
 }
 /** Ciel et collines en plusieurs plans, qui glissent avec la page et la souris. */
@@ -108,7 +110,7 @@ function Sort() {
   const [i, setI] = useState(0); const [score, setScore] = useState(0); const [last, setLast] = useState<{ ok: boolean; why: string; n: number } | null>(null); const [dx, setDx] = useState(0); const [out, setOut] = useState(0); const from = useRef<number | null>(null); const done = i >= DECK.length; const card = DECK[i];
   const answer = (yes: boolean) => { if (done || out) return; const ok = card[2] === yes; setLast({ ok, why: card[3], n: i }); if (ok) setScore((s) => s + 1); setOut(yes ? 1 : -1); setTimeout(() => { setOut(0); setDx(0); setI((n) => n + 1); }, calm() ? 0 : 330); };
   const end = () => { if (from.current === null) return; from.current = null; if (Math.abs(dx) > 90) answer(dx > 0); else setDx(0); };
-  return <section className="lp-sort" id="tri"><Wave d={0} /><div className="lp-in"><div className="sort-say"><h2>Ça se composte ?</h2><p>Glissez chaque carte vers le bon côté, ou utilisez les boutons.</p><div className="sort-react" aria-live="polite"><Dawra pose={done ? 'saut' : !last ? 'sourire' : last.ok ? 'seau' : 'eveil'} size={170} key={last?.n ?? 'x'} className="pop" /><div className="bubble-lp">{done ? <><b>{score} sur {DECK.length}</b><span>{score === DECK.length ? 'Sans faute ! Votre bac est prêt.' : score >= 6 ? 'Bien joué, presque parfait.' : 'Rejouez : tout s’apprend.'}</span></> : last ? <><b>{last.ok ? 'Oui, bien vu !' : 'Pas tout à fait.'}</b><span>{last.why}</span></> : <><b>À vous de jouer</b><span>Dawra ne mange pas n'importe quoi.</span></>}</div></div></div>
+  return <section className="lp-sort" id="tri"><Wave d={0} /><div className="lp-in"><div className="sort-say"><h2>Ça se composte ?</h2><p>Glissez chaque carte vers le bon côté, ou utilisez les boutons.</p><div className="sort-react" aria-live="polite"><Kompi pose={done ? 'saut' : !last ? 'sourire' : last.ok ? 'seau' : 'eveil'} size={170} key={last?.n ?? 'x'} className="pop" /><div className="bubble-lp">{done ? <><b>{score} sur {DECK.length}</b><span>{score === DECK.length ? 'Sans faute ! Votre bac est prêt.' : score >= 6 ? 'Bien joué, presque parfait.' : 'Rejouez : tout s’apprend.'}</span></> : last ? <><b>{last.ok ? 'Oui, bien vu !' : 'Pas tout à fait.'}</b><span>{last.why}</span></> : <><b>À vous de jouer</b><span>Kompi ne mange pas n'importe quoi.</span></>}</div></div></div>
     <div className="sort-game"><div className="deck" style={css({ '--dx': dx })}>{done ? <div className="card end"><b>{score}/{DECK.length}</b><button className="btn primary" onClick={() => { setI(0); setScore(0); setLast(null); }}><RotateCcw size={18} aria-hidden />Rejouer</button></div>
       : DECK.slice(i, i + 3).map(([I, name], k) => <div key={i + k} className={`card ${k === 0 && from.current !== null ? 'held' : ''}`} style={{ zIndex: 3 - k, transform: k ? `translateY(${k * 30}px) scale(${1 - k * .08})` : `translate(${out ? out * 520 : dx}px, ${out ? 60 : Math.abs(dx) * .08}px) rotate(${(out ? out * 520 : dx) * .05}deg)`, opacity: k === 0 && out ? 0 : 1 }}
         {...(k === 0 ? { onPointerDown: (e: React.PointerEvent) => { from.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId); }, onPointerMove: (e: React.PointerEvent) => { if (from.current !== null) setDx(e.clientX - from.current); }, onPointerUp: end, onPointerCancel: end } : { 'aria-hidden': true })}><I size={92} strokeWidth={1.5} aria-hidden /><b>{name}</b>{k === 0 && <><em className="no" style={{ opacity: Math.max(0, -dx / 110) }}>À écarter</em><em className="yes" style={{ opacity: Math.max(0, dx / 110) }}>Au compost</em></>}</div>)}</div>
@@ -149,15 +151,15 @@ function Simulator() {
   return <section className="lp-sim" id="simulateur"><div className="lp-in"><div><h2>Et vous, combien de compost ?</h2><div className="seg">{HOMES.map(([I, l, v]) => <button key={l} aria-pressed={w === v} onClick={() => set(v)}><I size={19} aria-hidden />{l}</button>)}</div>
     <label className="range" style={css({ '--v': (w - 1) / 99 })}><span>Déchets organiques par semaine</span><output>{w} kg</output><input type="range" min={1} max={100} value={w} onChange={(e) => set(+e.target.value)} /></label>
     <div className="res"><div><b>{kg(Math.round(a))}</b><span>de déchets détournés de la poubelle en un an</span></div><div><b>{kg(Math.round(b))}</b><span>de compost, environ</span></div></div><small className="note">Simulation avec un rendement de 40 %. Le rendement réel change d'un lot à l'autre.</small></div>
-    <div className="jar" aria-hidden style={css({ '--f': .14 + fill * .74 })}><svg viewBox="0 0 400 420"><defs><clipPath id="bocal"><path d="M70 60H330V350a40 40 0 0 1-40 40H110a40 40 0 0 1-40-40Z" /></clipPath></defs><path className="glass" d="M70 60H330V350a40 40 0 0 1-40 40H110a40 40 0 0 1-40-40Z" /><g clipPath="url(#bocal)"><g className="fill"><path d="M-100 0C0-18 60 14 150 0S320-14 420 4 520 0 620 0V460H-100Z" fill="#6d4424" />{Array.from({ length: 34 }, (_, i) => <circle key={i} cx={76 + ((i * 83) % 250)} cy={24 + ((i * 61) % 320)} r={3 + (i % 4) * 2} fill={['#8f6235', '#54341b', '#a87b48', '#c9dc6b'][i % 4]} />)}</g></g><path className="rim" d="M58 60H342" /></svg><div className="rider"><Dawra pose={w > 45 ? 'saut' : w > 14 ? 'sourire' : 'germe'} size={190} /></div></div></div></section>;
+    <div className="jar" aria-hidden style={css({ '--f': .14 + fill * .74 })}><svg viewBox="0 0 400 420"><defs><clipPath id="bocal"><path d="M70 60H330V350a40 40 0 0 1-40 40H110a40 40 0 0 1-40-40Z" /></clipPath></defs><path className="glass" d="M70 60H330V350a40 40 0 0 1-40 40H110a40 40 0 0 1-40-40Z" /><g clipPath="url(#bocal)"><g className="fill"><path d="M-100 0C0-18 60 14 150 0S320-14 420 4 520 0 620 0V460H-100Z" fill="#6d4424" />{Array.from({ length: 34 }, (_, i) => <circle key={i} cx={76 + ((i * 83) % 250)} cy={24 + ((i * 61) % 320)} r={3 + (i % 4) * 2} fill={['#8f6235', '#54341b', '#a87b48', '#c9dc6b'][i % 4]} />)}</g></g><path className="rim" d="M58 60H342" /></svg><div className="rider"><Kompi pose={w > 45 ? 'saut' : w > 14 ? 'sourire' : 'germe'} size={190} /></div></div></div></section>;
 }
 
 // ---------- Application ----------
 function App3() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { if (calm()) return; let q = false; const f = () => { q = false; const b = ref.current?.getBoundingClientRect(); if (b) ref.current!.style.setProperty('--p', String(Math.min(1, Math.max(0, 1 - (b.top - innerHeight * .15) / (innerHeight * .8))))); }; const on = () => { if (!q) { q = true; requestAnimationFrame(f); } }; f(); addEventListener('scroll', on, { passive: true }); return () => removeEventListener('scroll', on); }, []);
-  return <section className="lp-app" id="application"><Wave d={2} /><div className="lp-in"><div><h2>Dawra vous attend dans l'application</h2><p>Elle guide vos premiers pas, compte vos jours de suite et fête vos badges. Elle n'évolue qu'avec des kilos pesés, jamais avec des estimations.</p><div className="get"><a className="btn lime" href={APK}><Download size={19} aria-hidden />Télécharger pour Android</a><figure className="qr"><img src="/landing/qr.svg" alt="Code QR pour télécharger l'application" width={104} height={104} /><figcaption>Scannez avec votre téléphone</figcaption></figure></div><small>Version d'essai. Android 9 ou plus récent.</small></div>
-    <div className="fan" ref={ref}>{[['declaration', 'Déclarer un déchet'], ['application', "Accueil de l'application"], ['badge', 'Badge gagné avec Dawra']].map(([n, alt], i) => <div className="phone" key={n} style={css({ '--i': i - 1 })}><img src={`/landing/${n}.webp`} alt={alt} width={540} height={1200} loading="lazy" /></div>)}</div></div></section>;
+  return <section className="lp-app" id="application"><Wave d={2} /><div className="lp-in"><div><h2>Kompi vous attend dans l'application</h2><p>Il guide vos premiers pas, compte vos jours de suite et fête vos badges. Il n'évolue qu'avec des kilos pesés, jamais avec des estimations.</p><div className="get"><a className="btn lime" href={APK}><Download size={19} aria-hidden />Télécharger pour Android</a><figure className="qr"><img src="/landing/qr.svg" alt="Code QR pour télécharger l'application" width={104} height={104} /><figcaption>Scannez avec votre téléphone</figcaption></figure></div><small>Version d'essai. Android 9 ou plus récent.</small></div>
+    <div className="fan" ref={ref}>{[['declaration', 'Déclarer un déchet'], ['application', "Accueil de l'application"], ['badge', 'Badge gagné avec Kompi']].map(([n, alt], i) => <div className="phone" key={n} style={css({ '--i': i - 1 })}><img src={`/landing/${n}.webp`} alt={alt} width={540} height={1200} loading="lazy" /></div>)}</div></div></section>;
 }
 
 const FAQ: [string, string][] = [
@@ -172,16 +174,16 @@ const Faq = () => <section className="lp-faq" id="questions"><div className="lp-
 function Finale() {
   const [ref, on] = useSeen<HTMLElement>(.4);
   return <section className={`lp-end ${on ? 'go' : ''}`} ref={ref}><div className="lp-in"><h2>Commencez avec les épluchures de ce soir.</h2><div className="lp-cta"><a className="btn primary" href={APK}><Download size={19} aria-hidden />Télécharger l'application</a><Link className="btn plain" to="/connexion">Espace professionnel</Link></div></div>
-    <svg className="garden" viewBox="0 0 1600 340" preserveAspectRatio="xMidYMax slice" aria-hidden><path d="M0 170C300 110 620 190 900 150S1360 120 1600 160V340H0Z" fill="#9fc56a" /><path d="M0 226C260 176 600 246 920 206S1380 186 1600 216V340H0Z" fill="#3f9a5f" />{Array.from({ length: 15 }, (_, i) => { const x = 40 + i * 108, h = 60 + ((i * 37) % 60), y = 262 + ((i * 23) % 30); return <g key={i} transform={`translate(${x} ${y})`}><g className="plant" style={css({ '--d': `${(i * 7) % 15 * .07}s` })}><path d={`M0 0V-${h}`} stroke="#0e5f3a" strokeWidth="6" strokeLinecap="round" /><path d={`M0-${h * .5}c-34-6-42-30-40-46 26 2 42 20 40 46Z`} fill="#d4e86b" /><path d={`M0-${h * .7}c34-6 42-30 40-46-26 2-42 20-40 46Z`} fill="#8cc63f" />{i % 3 === 0 && <g transform={`translate(0 -${h + 6})`}>{[0, 72, 144, 216, 288].map((a) => <circle key={a} r="9" cx={Math.cos(a / 57.3) * 11} cy={Math.sin(a / 57.3) * 11} fill="#fff" />)}<circle r="7" fill="#f3b52f" /></g>}</g></g>; })}<path d="M0 300C300 270 700 320 1000 288S1420 280 1600 298V340H0Z" fill="#0e2f22" /></svg><Dawra pose="saut" size={300} /></section>;
+    <svg className="garden" viewBox="0 0 1600 340" preserveAspectRatio="xMidYMax slice" aria-hidden><path d="M0 170C300 110 620 190 900 150S1360 120 1600 160V340H0Z" fill="#9fc56a" /><path d="M0 226C260 176 600 246 920 206S1380 186 1600 216V340H0Z" fill="#3f9a5f" />{Array.from({ length: 15 }, (_, i) => { const x = 40 + i * 108, h = 60 + ((i * 37) % 60), y = 262 + ((i * 23) % 30); return <g key={i} transform={`translate(${x} ${y})`}><g className="plant" style={css({ '--d': `${(i * 7) % 15 * .07}s` })}><path d={`M0 0V-${h}`} stroke="#0e5f3a" strokeWidth="6" strokeLinecap="round" /><path d={`M0-${h * .5}c-34-6-42-30-40-46 26 2 42 20 40 46Z`} fill="#d4e86b" /><path d={`M0-${h * .7}c34-6 42-30 40-46-26 2-42 20-40 46Z`} fill="#8cc63f" />{i % 3 === 0 && <g transform={`translate(0 -${h + 6})`}>{[0, 72, 144, 216, 288].map((a) => <circle key={a} r="9" cx={Math.cos(a / 57.3) * 11} cy={Math.sin(a / 57.3) * 11} fill="#fff" />)}<circle r="7" fill="#f3b52f" /></g>}</g></g>; })}<path d="M0 300C300 270 700 320 1000 288S1420 280 1600 298V340H0Z" fill="#0e2f22" /></svg><Kompi pose="saut" size={300} /></section>;
 }
 
 export function Landing() {
   const [solid, setSolid] = useState(false); const { hash } = useLocation();
-  useEffect(() => { document.title = 'COMPOSTE PLUS | Vos déchets d’aujourd’hui, la terre de demain'; const f = () => setSolid(scrollY > 30); f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, []);
+  useEffect(() => { document.title = `COMPOSTE PLUS | ${t("Vos déchets d'aujourd'hui, la terre de demain.")}`; const f = () => setSolid(scrollY > 30); f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, []);
   useEffect(() => { if (!hash) return; const go = () => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
     // Les chiffres en direct arrivent après l'affichage et décalent la page : on se replace, sauf si le visiteur a déjà bougé.
     go(); let moved = false; const stop = () => { moved = true; }; addEventListener('wheel', stop, { passive: true }); addEventListener('touchstart', stop, { passive: true }); const id = setTimeout(() => !moved && go(), 700);
     return () => { clearTimeout(id); removeEventListener('wheel', stop); removeEventListener('touchstart', stop); }; }, [hash]);
-  return <div className="lp"><header className={`lp-nav ${solid ? 'solid' : ''}`}><div className="lp-in"><Brand /><nav aria-label="Navigation principale"><a href="#cycle">Le cycle</a><a href="#tri">Trier</a><a href="#pour-qui">Pour qui ?</a><a href="#simulateur">Simulateur</a><a href="#application">L'application</a></nav><Link className="btn plain" to="/connexion">Espace pro</Link></div></header>
+  return <div className="lp"><header className={`lp-nav ${solid ? 'solid' : ''}`}><div className="lp-in"><Brand /><nav aria-label="Navigation principale"><a href="#cycle">Le cycle</a><a href="#tri">Trier</a><a href="#pour-qui">Pour qui ?</a><a href="#simulateur">Simulateur</a><a href="#application">L'application</a></nav><LangSwitch /><Link className="btn plain" to="/connexion">Espace pro</Link></div></header>
     <main><Story /><Sort /><Roles /><Live /><Simulator /><App3 /><Faq /><Finale /></main><Footer /></div>;
 }

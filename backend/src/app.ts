@@ -13,9 +13,11 @@ import { auth } from './modules/auth.js';
 import { batches } from './modules/batches.js';
 import { collections } from './modules/collections.js';
 import { articles, logs, notifications } from './modules/content.js';
-import { dawra } from './modules/dawra.js';
+import { kompi } from './modules/kompi.js';
 import { declarations } from './modules/declarations.js';
 import { distributions } from './modules/distributions.js';
+import { flushPush } from './lib/push.js';
+import { map, push, ranking } from './modules/places.js';
 import { reports } from './modules/reports.js';
 import { quantities, stats } from './modules/stats.js';
 import { users } from './modules/users.js';
@@ -23,7 +25,11 @@ import { users } from './modules/users.js';
 export const app = express();
 app.disable('x-powered-by');
 if (config.isProd) app.set('trust proxy', 1);
-app.use(helmet({ contentSecurityPolicy: { directives: { 'img-src': ["'self'", 'data:', 'blob:'] } } }));
+app.use(helmet({
+  contentSecurityPolicy: { directives: { 'img-src': ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org'] } },
+  // OpenStreetMap demande de connaître le site qui affiche ses cartes.
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+}));
 app.use(cors({ origin: config.corsOrigins, credentials: true }));
 app.use(express.json({ limit: '200kb' }));
 app.use(cookieParser());
@@ -43,19 +49,24 @@ api.get('/public', async (_req, res) => {
 });
 api.use('/auth', auth);
 api.use(authenticate);
+api.use((req, res, next) => { if (req.method !== 'GET' && !config.isTest) res.on('finish', () => { flushPush().catch((e) => console.error('Notifications :', e.message)); }); next(); });
 api.use('/users', users);
 api.use('/organizations', organizations);
 api.use('/centres', centres);
 api.use('/beneficiaries', beneficiaries);
 api.use('/categories', categories);
 api.use('/declarations', declarations);
-api.use('/dawra', dawra);
+api.use('/kompi', kompi);
+api.use('/dawra', kompi); // ancien nom, encore utilisé par les applications déjà installées
 api.use('/collections', collections);
 api.use('/batches', batches);
 api.use('/distributions', distributions);
 api.use('/articles', articles);
 api.use('/notifications', notifications);
 api.use('/logs', logs);
+api.use('/map', map);
+api.use('/ranking', ranking);
+api.use('/push', push);
 api.use('/stats', stats);
 api.use('/reports', reports);
 api.use(() => { throw notFound('Ressource'); });

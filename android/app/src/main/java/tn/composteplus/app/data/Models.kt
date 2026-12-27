@@ -10,6 +10,7 @@ data class User(
     val email: String,
     val phone: String,
     val address: String,
+    val district: String?,
     @SerializedName("role_code") val role: String,
     @SerializedName("role_label") val roleLabel: String,
     @SerializedName("user_type") val userType: String,
@@ -59,6 +60,8 @@ data class CollectionRequest(
     // Présents uniquement dans le détail d'une demande.
     val items: List<CollectionItem>?,
     val history: List<StatusEntry>?,
+    val latitude: Double?,
+    val longitude: Double?,
 ) {
     val cancellable get() = status in listOf("EN_ATTENTE", "ACCEPTEE", "PLANIFIEE")
 }
@@ -121,21 +124,24 @@ data class ReceivedCompost(
     @SerializedName("distributed_on") val distributedOn: String,
 )
 
-data class DawraStep(val key: String, val done: Boolean)
-/** État de la mascotte. stage : 1 endormie, 2 éveillée, 3 en germe, 4 en fleur. */
-data class DawraState(
+data class KompiStep(val key: String, val done: Boolean)
+/** État de la mascotte. stage : 1 endormi, 2 éveillé, 3 en germe, 4 en fleur. */
+data class KompiState(
     val stage: Int,
     val declarations: Int,
     @SerializedName("collected_kg") val collectedKg: Double,
     @SerializedName("month_kg") val monthKg: Double,
     @SerializedName("goal_kg") val goalKg: Double,
     val streak: Int,
-    val steps: List<DawraStep>,
+    val steps: List<KompiStep>,
     val onboarded: Boolean,
     val badges: List<String>,
     @SerializedName("new_badges") val newBadges: List<String>,
 )
 data class GoalBody(@SerializedName("monthly_kg") val monthlyKg: Double)
+
+data class Rank(val rank: Int, val name: String, val kg: Double, val people: Int, val mine: Boolean)
+data class Ranking(val items: List<Rank>, @SerializedName("has_place") val hasPlace: Boolean)
 
 // ---------- Corps des requêtes ----------
 data class LoginBody(val email: String, val password: String)
@@ -146,11 +152,12 @@ data class RegisterBody(
     val password: String,
     @SerializedName("user_type") val userType: String,
     val address: String,
+    val district: String?,
     @SerializedName("organization_name") val organization: String?,
 )
 data class EmailBody(val email: String)
 data class ResetBody(val email: String, val code: String, val password: String)
-data class ProfileBody(@SerializedName("full_name") val fullName: String, val phone: String, val address: String)
+data class ProfileBody(@SerializedName("full_name") val fullName: String, val phone: String, val address: String, val district: String?)
 data class PasswordBody(@SerializedName("current_password") val current: String, val password: String)
 data class DeclarationBody(
     @SerializedName("category_id") val categoryId: Int,
@@ -165,6 +172,8 @@ data class CollectionBody(
     val address: String,
     @SerializedName("preferred_date") val preferredDate: String,
     val notes: String,
+    val latitude: Double?,
+    val longitude: Double?,
 )
 data class ReasonBody(val reason: String = "")
 data class ReadBody(val ids: List<Int>? = null)

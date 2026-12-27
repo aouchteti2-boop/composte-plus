@@ -4,9 +4,9 @@ import { requires } from '../lib/auth.js';
 import { many, one, pool, tx, type Db } from '../lib/db.js';
 import { kg, today } from '../lib/validate.js';
 
-/** Dawra accompagne le producteur. Son évolution ne dépend que de quantités confirmées, jamais des estimations. */
-export const dawra = Router();
-dawra.use(requires('declarations.create'));
+/** Kompi accompagne le producteur. Son évolution ne dépend que de quantités confirmées, jamais des estimations. */
+export const kompi = Router();
+kompi.use(requires('declarations.create'));
 
 const DEFAULT_GOAL = 10;
 
@@ -28,7 +28,7 @@ async function state(db: Db, uid: number) {
     (SELECT coalesce(max(CASE WHEN b.status IN ('TERMINE','ARCHIVE') THEN 4 WHEN b.status IN ('EN_COMPOSTAGE','EN_MATURATION') THEN 3 END),0)
       FROM batch_inputs n JOIN compost_batches b ON b.id=n.batch_id JOIN collection_confirmation_items i ON i.id=n.confirmation_item_id JOIN waste_declarations d ON d.id=i.declaration_id WHERE d.user_id=$1) AS batch_stage,
     coalesce((SELECT monthly_kg FROM companion_goals WHERE user_id=$1), $3) AS goal_kg`, [uid, today(), DEFAULT_GOAL]))!;
-  // 1 endormie, 2 éveillée (collecte confirmée), 3 en germe (compostage commencé), 4 en fleur (compost produit)
+  // 1 endormi, 2 éveillé (collecte confirmée), 3 en germe (compostage commencé), 4 en fleur (compost produit)
   const stage = Math.max(f.batch_stage, f.collected_kg > 0 ? 2 : 1);
   const steps = [
     { key: 'declaration', done: f.declarations > 0 }, { key: 'demande', done: f.requests > 0 },
@@ -38,8 +38,8 @@ async function state(db: Db, uid: number) {
   return { stage, ...facts, streak: await streak(db, uid), steps, onboarded: steps.every((s) => s.done) };
 }
 
-/** Enregistre la visite du jour, attribue les badges gagnés et renvoie l'état de Dawra. */
-dawra.post('/', async (req, res) => {
+/** Enregistre la visite du jour, attribue les badges gagnés et renvoie l'état de Kompi. */
+kompi.post('/', async (req, res) => {
   const uid = req.user.id;
   res.json(await tx(async (db) => {
     await db.query('INSERT INTO companion_days (user_id, day) VALUES ($1,$2) ON CONFLICT DO NOTHING', [uid, today()]);
@@ -53,8 +53,8 @@ dawra.post('/', async (req, res) => {
     return { ...s, badges: badges.map((b) => b.badge), new_badges: badges.filter((b) => !b.seen).map((b) => b.badge) };
   }));
 });
-dawra.post('/seen', async (req, res) => { await pool.query('UPDATE companion_badges SET seen=true WHERE user_id=$1 AND NOT seen', [req.user.id]); res.status(204).end(); });
-dawra.put('/goal', async (req, res) => {
+kompi.post('/seen', async (req, res) => { await pool.query('UPDATE companion_badges SET seen=true WHERE user_id=$1 AND NOT seen', [req.user.id]); res.status(204).end(); });
+kompi.put('/goal', async (req, res) => {
   const b = z.object({ monthly_kg: kg('Objectif', 50_000).refine((v) => v >= 1, 'Objectif : 1 kg minimum.') }).parse(req.body);
   await pool.query('INSERT INTO companion_goals (user_id, monthly_kg) VALUES ($1,$2) ON CONFLICT (user_id) DO UPDATE SET monthly_kg=$2, updated_at=now()', [req.user.id, b.monthly_kg]);
   res.json({ monthly_kg: b.monthly_kg });

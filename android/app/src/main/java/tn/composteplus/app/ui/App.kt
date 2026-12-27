@@ -13,7 +13,6 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +35,7 @@ import tn.composteplus.app.AppViewModel
 import tn.composteplus.app.R
 import tn.composteplus.app.SessionState
 import tn.composteplus.app.data.User
+import tn.composteplus.app.data.tr
 
 private class Destination(val route: String, val label: String, val icon: Int)
 
@@ -43,9 +43,9 @@ private class Destination(val route: String, val label: String, val icon: Int)
 fun App(vm: AppViewModel = viewModel()) {
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(vm.message) {
-        vm.message?.let { snackbar.showSnackbar(it); vm.message = null }
+        vm.message?.let { snackbar.showSnackbar(tr(it)); vm.message = null }
     }
-    vm.party?.let { DawraParty(it) { vm.party = null } }
+    vm.party?.let { KompiParty(it) { vm.party = null } }
     when (val state = vm.state) {
         SessionState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         is SessionState.Failed -> Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) { ErrorState(state.message) { vm.restore() } }
@@ -100,6 +100,7 @@ private fun MainFlow(vm: AppViewModel, user: User, snackbar: SnackbarHostState) 
             }
             composable("collecte/{id}", id) { CollectionScreen(vm, it.arguments!!.getInt("id"), back) { r -> nav.navigate(r) } }
             composable("contribution") { ContributionScreen(vm, back) }
+            composable("classement") { RankingScreen(vm, back) { nav.navigate(it) } }
             composable("compost") { CompostScreen(vm, user) { nav.navigate(it) } }
             composable("articles") { ArticlesScreen(vm) { nav.navigate(it) } }
             composable("article/{id}", id) { ArticleScreen(vm, it.arguments!!.getInt("id"), back) }

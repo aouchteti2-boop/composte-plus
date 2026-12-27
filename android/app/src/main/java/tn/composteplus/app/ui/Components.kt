@@ -37,10 +37,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import tn.composteplus.app.data.tr
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -146,7 +146,7 @@ fun Screen(title: String, onBack: (() -> Unit)? = null, action: (@Composable () 
 @Composable
 fun ScreenTitle(title: String, onBack: (() -> Unit)? = null, action: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().statusBarsPadding().heightIn(min = 70.dp).padding(start = if (onBack == null) 16.dp else 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_left), contentDescription = "Retour") }
+        if (onBack != null) IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_left), contentDescription = tr("Retour")) }
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
         action?.invoke()
     }
@@ -174,7 +174,7 @@ fun Fact(label: String, value: String) {
 @Composable
 fun EmptyState(title: String, text: String, action: String? = null, pose: String = "seau", onAction: () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().padding(vertical = 36.dp, horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Dawra(pose, 150)
+        Kompi(pose, 150)
         Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Text(text, color = Gris, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         if (action != null) Button(onClick = onAction, modifier = Modifier.padding(top = 8.dp)) { Text(action) }
@@ -244,7 +244,7 @@ private fun PickerField(value: String, label: String, error: String?, hint: Stri
             value = value, onValueChange = {}, readOnly = true, label = { Text(label) }, modifier = Modifier.fillMaxWidth(), isError = error != null,
             supportingText = (error ?: hint)?.let { { Text(it) } }, trailingIcon = icon, shape = RoundedCornerShape(16.dp), colors = fieldColors(),
         )
-        Box(Modifier.matchParentSize().clickable(onClickLabel = "Choisir : $label", onClick = onOpen))
+        Box(Modifier.matchParentSize().clickable(onClickLabel = tr("Choisir : $label"), onClick = onOpen))
     }
 }
 

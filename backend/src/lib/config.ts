@@ -15,6 +15,7 @@ export const config = {
   databaseSsl: process.env.DATABASE_SSL === 'true',
   corsOrigins: (process.env.CORS_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   sessionDays: Number(process.env.SESSION_DAYS ?? 30),
+  publicUrl: process.env.PUBLIC_URL ?? process.env.RENDER_EXTERNAL_URL ?? 'https://composte-plus.onrender.com',
   smtpUrl: process.env.SMTP_URL ?? '',
   mailFrom: process.env.MAIL_FROM ?? 'COMPOSTE PLUS <ne-pas-repondre@exemple.tn>',
 };

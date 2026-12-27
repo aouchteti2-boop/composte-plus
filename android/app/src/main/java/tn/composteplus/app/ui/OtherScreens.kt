@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -118,15 +117,19 @@ fun ProfileScreen(vm: AppViewModel, user: User, go: (String) -> Unit) {
             Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) { Avatar(user.fullName, 64); Column(Modifier.padding(start = 14.dp)) { Text(user.fullName, style = MaterialTheme.typography.titleLarge); Muted(USER_TYPES[user.userType]?.substringBefore(" (") ?: user.roleLabel) } }
             if (user.organization != null) Fact("Établissement", user.organization)
             Fact("E-mail", user.email); Fact("Téléphone", user.phone); Fact("Adresse", user.address)
+            if (!user.district.isNullOrBlank()) Fact("Quartier", user.district)
         }
+        DeviceSettings(vm)
         Surface(shape = RoundedCornerShape(22.dp), color = Color.White) {
             Column {
                 if (user.role == "PRODUCTEUR") MenuRow(R.drawable.ic_scale, "Voir ma contribution") { go("contribution") }
+                if (user.role == "PRODUCTEUR") MenuRow(R.drawable.ic_trophy, "Classement des quartiers") { go("classement") }
                 MenuRow(R.drawable.ic_pencil, "Modifier mes informations") { go("profil/modifier") }
                 MenuRow(R.drawable.ic_lock, "Modifier mon mot de passe") { go("profil/mot-de-passe") }
                 MenuRow(R.drawable.ic_log_out, "Se déconnecter", Rouge) { leave = true }
             }
         }
+        LanguageButton()
     }
     if (leave) ConfirmDialog("Se déconnecter ?", "Vous devrez saisir votre mot de passe pour revenir.", "Se déconnecter", { leave = false }) { vm.signOut() }
 }
@@ -145,13 +148,15 @@ fun ProfileFormScreen(vm: AppViewModel, user: User, onBack: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(user.fullName) }
     var phone by rememberSaveable { mutableStateOf(user.phone) }
     var address by rememberSaveable { mutableStateOf(user.address) }
+    var district by rememberSaveable { mutableStateOf(user.district.orEmpty()) }
     val (state, submit) = rememberSubmitter()
     Screen("Mes informations", onBack) {
         Input(name, { name = it }, "Nom complet", state.fields["full_name"])
         Input(phone, { phone = it }, "Téléphone", state.fields["phone"], keyboard = KeyboardType.Phone)
         Input(address, { address = it }, "Adresse", state.fields["address"])
+        if (user.role == "PRODUCTEUR") DistrictInput(vm, district, state.fields["district"]) { district = it }
         if (state.fields.isEmpty()) ErrorText(state.error)
-        PrimaryButton("Enregistrer", state.busy) { submit { vm.updateUser(vm.api.updateProfile(ProfileBody(name.trim(), phone.trim(), address.trim()))); vm.changed("Profil modifié."); onBack() } }
+        PrimaryButton("Enregistrer", state.busy) { submit { vm.updateUser(vm.api.updateProfile(ProfileBody(name.trim(), phone.trim(), address.trim(), district.trim()))); vm.changed("Profil modifié."); onBack() } }
     }
 }
 

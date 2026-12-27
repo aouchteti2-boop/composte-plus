@@ -9,14 +9,16 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import java.util.Locale
+import tn.composteplus.app.data.Lang
 import tn.composteplus.app.ui.App
 import tn.composteplus.app.ui.CompostePlusTheme
 
 class MainActivity : ComponentActivity() {
-    /** Interface entièrement en français, y compris les calendriers fournis par Android. */
+    /** Interface en français ou en arabe, y compris les calendriers fournis par Android et le sens de lecture. */
     override fun attachBaseContext(newBase: Context) {
-        Locale.setDefault(Locale.FRANCE)
-        val config = Configuration(newBase.resources.configuration).apply { setLocale(Locale.FRANCE) }
+        Lang.load(newBase)
+        Locale.setDefault(Lang.locale)
+        val config = Configuration(newBase.resources.configuration).apply { setLocale(Lang.locale); setLayoutDirection(Lang.locale) }
         super.attachBaseContext(newBase.createConfigurationContext(config))
     }
 

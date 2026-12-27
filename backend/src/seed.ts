@@ -1,5 +1,6 @@
 // Données de démonstration : comptes et opérations FICTIFS, marqués is_demo.  npm run seed [-- --reset]
 import bcrypt from 'bcryptjs';
+import { completeDemo } from './demo-extra.js';
 import { config } from './lib/config.js';
 import { many, one, pool, tx, type Db } from './lib/db.js';
 import { migrate } from './migrate.js';
@@ -177,6 +178,6 @@ try {
     await pool.query('TRUNCATE users, organizations, waste_declarations, composting_centres, collection_requests, compost_batches, beneficiaries, articles, notifications, activity_logs, sessions, password_resets RESTART IDENTITY CASCADE');
   }
   if (await one(pool, 'SELECT 1 FROM users')) throw new Error('Des données de démonstration existent déjà. Ajoutez "-- --reset" pour les recréer.');
-  await tx(seed);
+  await tx(async (db) => { await seed(db); await completeDemo(db, DEMO_PASSWORD); });
   console.log(`Données de démonstration créées. Comptes : admin@${DOMAIN}, etc. ${config.isProd ? 'Mot de passe : variable DEMO_PASSWORD.' : `Mot de passe : ${DEMO_PASSWORD}`}`);
 } catch (e: any) { console.error('Échec :', e.message); process.exitCode = 1; } finally { await pool.end(); }

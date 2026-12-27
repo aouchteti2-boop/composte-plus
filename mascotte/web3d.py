@@ -1,10 +1,10 @@
-"""Exporte Dawra en 3D temps réel pour la page d'accueil : python web3d.py dawra.glb
-Chaque partie animée (bras, yeux, plante…) devient un objet nommé, avec son propre pivot. Les couches du corps sont colorées par web/src/dawra3d.ts."""
+"""Exporte Kompi en 3D temps réel pour la page d'accueil : python web3d.py kompi.glb
+Chaque partie animée (bras, yeux, plante…) devient un objet nommé, avec son propre pivot. Les couches du corps sont colorées par web/src/kompi3d.ts."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from mathutils import Vector
-import dawra as D
+import kompi as D
 
 D.SPHERE, D.TUBE = (20, 12), (3, 5); D.STAGE = 4; D.scene(64, 1)
 S = bpy.context.scene
@@ -38,7 +38,7 @@ D.face('clin'); p = everything(); y = [o for o in p if abs(centre(o).x) < .6 and
 D.face('dort'); p = everything(); j = [o for o in p if abs(centre(o).x) > .6]; drop(j); p = [o for o in p if o not in j]; y = [o for o in p if centre(o).z > .02]; b = [o for o in p if o not in y]; group('dort', y, (0, -.5, .1)); group('petite_bouche', b, (0, -.5, -.06))
 for s, n in ((-1, 'bras_g'), (1, 'bras_d')): D.arm(s, 'bas'); group(n, everything(), (s * 1.16, 0, .06))
 D.legs(''); group('jambes', everything(), (0, 0, -1.2))
-# Déchets organiques qui flottent autour d'elle
+# Déchets organiques qui flottent autour de lui
 D.ball((0, 0, 0), (.3, .29, .28), D.mat('#d9382f', .2, .6)); D.tube([(0, 0, .24), (.02, 0, .36), (.08, 0, .44)], .03, D.mat('#3b2413')); group('pomme', everything())
 D.SEEN.clear(); D.leaf((0, 0, -.35), .24, .75, 0, 0, '#a4d23f', '#6a9a22'); group('feuille', everything())
 D.ball((0, 0, 0), (.21, .21, .28), D.mat('#fbf1da', .5, .1)); group('oeuf', everything())

@@ -3,7 +3,7 @@ import json, os, re, subprocess, sys, time, unicodedata, urllib.request
 import xml.etree.ElementTree as ET
 
 OUT = 'captures'; os.makedirs(OUT, exist_ok=True)
-API = 'http://localhost:4000/api'
+API = 'http://localhost:4000/api'; PKG = 'tn.composteplus.app.debug'
 
 def adb(*a, raw=False):
     r = subprocess.run(['adb', *a], capture_output=True, timeout=60); return r.stdout if raw else r.stdout.decode('utf8', 'replace')
@@ -54,16 +54,25 @@ before = api('/declarations', token)['total']
 adb('shell', 'am', 'start', '-W', '-n', 'tn.composteplus.app.debug/tn.composteplus.app.MainActivity')
 wait('Se connecter', 60); shot('01-connexion')
 email('citoyen@demo.composteplus.test'); tap('Mot de passe', exact=True); type_('Demo2026!'); hide(); tap('Se connecter', exact=True)
-wait('Continuer'); shot('02a-dawra-badge'); tap('Continuer', exact=True); wait('Bonjour Amira'); shot('02-accueil'); swipe(); swipe(); shot('03-accueil-suite'); swipe(False)
+wait('Continuer'); shot('02a-kompi-badge'); tap('Continuer', exact=True); wait('Bonjour Amira'); shot('02-accueil'); swipe(); swipe(); shot('03-accueil-suite'); swipe(False)
 tap('Déclarer', exact=True); wait('Que voulez-vous composter'); tap('Marc de café et thé'); shot('04-declaration')
 for _ in range(2): swipe()
-tap('5 kg', exact=True); shot('05-declaration-suite'); tap('Enregistrer la déclaration'); wait('Déclaration enregistrée'); shot('05b-dawra-declaration'); tap('Continuer', exact=True); wait('Demander la collecte'); shot('06-detail-declaration')
+tap('5 kg', exact=True); shot('05-declaration-suite'); tap('Enregistrer la déclaration'); wait('Déclaration enregistrée'); shot('05b-kompi-declaration'); tap('Continuer', exact=True); wait('Demander la collecte'); shot('06-detail-declaration')
 after = api('/declarations', token); assert after['total'] == before + 1 and after['items'][0]['estimated_kg'] == 5, after['items'][0]
 tap('Demander la collecte'); wait('Déclarations à collecter'); shot('07-demande'); tap('Demander la collecte de'); wait('Demande envoyée'); tap('Continuer', exact=True); wait('À désigner'); shot('08-suivi-collecte')
 c = api('/collections', token)['items'][0]; assert c['status'] == 'EN_ATTENTE' and c['estimated_kg'] == 5, c
 back(); back(); tap('Collectes', exact=True, scroll=False, last=True); shot('09-collectes'); tap('Déchets', exact=True, scroll=False, last=True); shot('10-declarations')
 tap('Apprendre', exact=True, scroll=False, last=True); wait('déchet organique'); shot('11-apprendre'); tap('Ce que vous pouvez composter'); wait('Matières'); shot('12-article'); back()
-tap('Profil', exact=True, scroll=False, last=True); shot('13-profil'); tap('Voir ma contribution'); wait('Historique'); shot('14-contribution'); back()
+tap('Profil', exact=True, scroll=False, last=True); shot('13-profil')
+# Notifications : une fois l'accord donné, le premier passage en arrière-plan doit afficher les messages non lus.
+adb('shell', 'pm', 'grant', PKG, 'android.permission.POST_NOTIFICATIONS'); tap('Me prévenir', exact=True, last=True)
+for _ in range(25):
+    if PKG in adb('shell', 'dumpsys', 'notification', '--noredact').split('Snoozed')[0].split('NotificationRecord(', 1)[-1] and 'NotificationRecord(' in adb('shell', 'dumpsys', 'notification', '--noredact'): break
+    time.sleep(2)
+else: shot('echec'); sys.exit('Aucune notification Android')
+print('Notification Android affichée'); adb('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(2); shot('18-notification-android'); adb('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1.5)
+tap('Classement des quartiers'); wait('Depuis le début'); tap('Depuis le début', exact=True); wait('Ariana ville'); shot('19-classement'); back()
+tap('Voir ma contribution'); wait('Historique'); shot('14-contribution'); back()
 tap('Notifications'); wait('Collecte'); shot('15-notifications'); back()
 tap('Se déconnecter'); tap('Se déconnecter', last=True); wait('Créer un compte'); tap('Créer un compte'); shot('16-inscription'); back()
 email('agriculteur@demo.composteplus.test'); tap('Mot de passe', exact=True); type_('Demo2026!'); hide(); tap('Se connecter', exact=True); wait('Compost disponible'); shot('17-beneficiaire')

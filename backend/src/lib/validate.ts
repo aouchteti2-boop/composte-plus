@@ -23,6 +23,10 @@ export const date = z.iso.date('Date invalide (format AAAA-MM-JJ).');
 export const id = z.coerce.number().int().positive().max(2147483647);
 export const bool = z.enum(['true', 'false']).transform((v) => v === 'true');
 
+/** Position facultative : les deux coordonnées, ou aucune. */
+export const position = { latitude: z.number().min(-90).max(90).nullish().transform((v) => v ?? null), longitude: z.number().min(-180).max(180).nullish().transform((v) => v ?? null) };
+export const paired = (b: { latitude: number | null; longitude: number | null }) => (b.latitude === null) === (b.longitude === null);
+
 /** Date du jour en Tunisie, au format AAAA-MM-JJ. */
 export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Tunis' }).format(new Date());
 export const futureOrToday = date.refine((d) => d >= today(), "La date ne peut pas être dans le passé.");

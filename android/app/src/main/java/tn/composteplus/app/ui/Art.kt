@@ -17,8 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import tn.composteplus.app.data.tr
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -131,7 +131,7 @@ fun CollectionProgress(status: String) {
     val at = COLLECTION_STEPS.indexOf(status)
     if (at < 0) return
     Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        Row(Modifier.fillMaxWidth().semantics { contentDescription = "Étape ${at + 1} sur ${COLLECTION_STEPS.size}" }, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(Modifier.fillMaxWidth().semantics { contentDescription = tr("Étape ${at + 1} sur ${COLLECTION_STEPS.size}") }, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             COLLECTION_STEPS.indices.forEach { i -> Box(Modifier.weight(1f).height(7.dp).background(if (i < at || at == COLLECTION_STEPS.lastIndex) Feuille else if (i == at) Color(0xFF9DB52F) else Trait, RoundedCornerShape(4.dp))) }
         }
         if (at < COLLECTION_STEPS.lastIndex) Text("Prochaine étape : ${COLLECTION_STATUS[COLLECTION_STEPS[at + 1]]?.lowercase()}", color = Gris, style = MaterialTheme.typography.bodySmall)

@@ -3,7 +3,7 @@
 ## Réalisé
 
 - API complète avec sessions, permissions, transactions et journal
-- Page d'accueil publique du site, avec Dawra et le lien vers l'APK
+- Page d'accueil publique du site, avec Kompi et le lien vers l'APK
 - Application web : les neuf modules, la page ODD et les exports
 - Application Android en Kotlin : tous les écrans des sept modules, et un espace bénéficiaire
 - Données de démonstration, tests automatisés, documentation, fichiers de déploiement

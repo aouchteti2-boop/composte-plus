@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BarChart3, Bell, BookOpen, Building2, ClipboardList, Factory, History, LayoutDashboard, Layers, LogOut, Menu, Settings, Sprout, Target, Truck, Users as UsersIcon } from 'lucide-react';
+import { BarChart3, Bell, BookOpen, Building2, ClipboardList, Factory, History, LayoutDashboard, Layers, LogOut, Menu, Settings, Sprout, Target, CloudOff, Map as MapIcon, ScanLine, Trophy, Truck, Users as UsersIcon } from 'lucide-react';
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useState } from 'react';
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { api, ApiError, get } from './api';
@@ -13,8 +13,13 @@ import { Distributions } from './pages/Distributions';
 import { Legal, LEGAL_PAGES } from './pages/Legal';
 import { Journal, Notifications } from './pages/Misc';
 import { Parametres } from './pages/Settings';
+import { MapPage, Ranking, Scanner } from './pages/Places';
+import { LangSwitch } from './lang';
+import { discard, flush, forget, useOffline } from './offline';
+import { disablePush } from './push';
+import { num, plural } from './format';
 import { Actors, Centres, Users } from './pages/People';
-import { Button, Empty, ErrorBox, Loading } from './ui';
+import { Button, Empty, ErrorBox, Loading, useToast } from './ui';
 
 const Landing = lazy(() => import('./pages/Landing').then((m) => ({ default: m.Landing })));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -29,6 +34,7 @@ export const useCan = () => { const me = useMe(); return (...p: string[]) => p.s
 const NAV: { to: string; label: string; icon: typeof Bell; perm: string[]; group?: string }[] = [
   { to: '/tableau-de-bord', label: 'Tableau de bord', icon: LayoutDashboard, perm: ['stats.view'] },
   { to: '/declarations', label: 'Déclarations', icon: ClipboardList, perm: ['declarations.manage'], group: 'Opérations' },
+  { to: '/carte', label: 'Carte', icon: MapIcon, perm: ['collections.manage', 'collections.perform', 'batches.manage'], group: 'Opérations' },
   { to: '/collectes', label: 'Demandes de collecte', icon: Truck, perm: ['collections.manage', 'collections.perform', 'batches.manage'], group: 'Opérations' },
   { to: '/lots', label: 'Lots de compost', icon: Layers, perm: ['batches.manage'], group: 'Opérations' },
   { to: '/distribution', label: 'Distribution du compost', icon: Sprout, perm: ['distributions.manage'], group: 'Opérations' },
@@ -36,6 +42,7 @@ const NAV: { to: string; label: string; icon: typeof Bell; perm: string[]; group
   { to: '/acteurs', label: 'Acteurs', icon: Building2, perm: ['actors.manage'], group: 'Réseau' },
   { to: '/utilisateurs', label: 'Utilisateurs', icon: UsersIcon, perm: ['users.manage'], group: 'Réseau' },
   { to: '/statistiques', label: 'Statistiques et rapports', icon: BarChart3, perm: ['stats.view'], group: 'Analyse' },
+  { to: '/classement', label: 'Classement', icon: Trophy, perm: ['stats.view', 'collections.perform', 'batches.manage'], group: 'Analyse' },
   { to: '/odd', label: 'Objectifs et ODD', icon: Target, perm: ['stats.view'], group: 'Analyse' },
   { to: '/contenu', label: 'Contenu éducatif', icon: BookOpen, perm: ['content.manage'], group: 'Analyse' },
   { to: '/journal', label: "Journal d'activité", icon: History, perm: ['logs.view'], group: 'Analyse' },
@@ -53,7 +60,7 @@ export function App() {
   // Visiteur : page d'accueil publique. Toute autre adresse demande une connexion, puis s'ouvre normalement.
   if (LEGAL_PAGES.includes(loc.pathname.slice(1))) return <Legal page={loc.pathname.slice(1)} />;
   if (!me.data) return <Routes><Route path="/" element={<Suspense fallback={<Loading />}><Landing /></Suspense>} /><Route path="*" element={<Auth onLogin={setMe} />} /></Routes>;
-  return <MeCtx.Provider value={me.data}><Shell me={me.data} logout={async () => { try { await api('POST', '/auth/logout'); } finally { setMe(null); } }} /></MeCtx.Provider>;
+  return <MeCtx.Provider value={me.data}><Shell me={me.data} logout={async () => { try { await disablePush().catch(() => {}); await api('POST', '/auth/logout'); } finally { await forget(); setMe(null); } }} /></MeCtx.Provider>;
 }
 
 function Shell({ me, logout }: { me: Me; logout: () => void }) {
@@ -72,16 +79,29 @@ function Shell({ me, logout }: { me: Me; logout: () => void }) {
     {open && <div className="veil" onClick={() => setOpen(false)} />}
     <div className="main">{meta.data?.demo && <div className="demo">Base de démonstration : les comptes et les opérations affichés sont fictifs.</div>}
       <div className="top"><button className="icon menu" aria-label="Ouvrir le menu" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(true)}><Menu /></button>
-        <NavLink className="icon bell" to="/notifications" aria-label={`Notifications, ${notif.data?.unread ?? 0} non lues`}><Bell size={21} />{notif.data?.unread > 0 && <span className="dot">{notif.data.unread > 99 ? '99+' : notif.data.unread}</span>}</NavLink>
+        <LangSwitch className="compact" /><NavLink className="icon bell" to="/scanner" aria-label="Scanner un code" title="Scanner un code"><ScanLine size={21} /></NavLink><NavLink className="icon bell" to="/notifications" aria-label={`Notifications, ${notif.data?.unread ?? 0} non lues`}><Bell size={21} />{notif.data?.unread > 0 && <span className="dot">{notif.data.unread > 99 ? '99+' : notif.data.unread}</span>}</NavLink>
         <NavLink className="who" to="/parametres"><Avatar name={me.full_name} big /><span>{me.full_name}<small>{me.role_label}</small></span></NavLink><button className="icon" aria-label="Se déconnecter" title="Se déconnecter" onClick={logout}><LogOut size={20} /></button></div>
-      <main className="content"><Suspense fallback={<Loading />}><Routes>
+      <OfflineBar user={me.id} /><main className="content"><Suspense fallback={<Loading />}><Routes>
         <Route path="/" element={<Navigate to={items[0].to} replace />} /><Route path="/connexion" element={<Navigate to={items[0].to} replace />} />
         {R('/tableau-de-bord', ['stats.view'], <Dashboard />)}{R('/declarations', ['declarations.manage'], <Declarations />)}<Route path="/declarations/:id" element={<DeclarationDetail />} />
         <Route path="/collectes" element={<Collections />} /><Route path="/collectes/:id" element={<CollectionDetail />} />
         {R('/lots', ['batches.manage'], <Batches />)}{R('/lots/:id', ['batches.manage'], <BatchDetail />)}{R('/distribution', ['distributions.manage'], <Distributions />)}
         {R('/centres', ['centres.manage'], <Centres />)}{R('/acteurs', ['actors.manage'], <Actors />)}{R('/utilisateurs', ['users.manage'], <Users />)}
+        {R('/carte', ['collections.manage', 'collections.perform', 'batches.manage'], <MapPage />)}<Route path="/scanner" element={<Scanner />} />{R('/classement', ['stats.view', 'collections.perform', 'batches.manage'], <Ranking />)}
         {R('/statistiques', ['stats.view'], <Reports />)}{R('/odd', ['stats.view'], <Odd />)}{R('/contenu', ['content.manage'], <Articles />)}{R('/journal', ['logs.view'], <Journal />)}
         <Route path="/notifications" element={<Notifications />} /><Route path="/parametres" element={<Parametres />} />
         <Route path="*" element={<Empty title="Page introuvable" pose="dodo">Cette page n'existe pas ou ne vous est pas accessible. Utilisez le menu pour continuer.</Empty>} />
       </Routes></Suspense></main></div></div>;
+}
+
+/** Signale l'absence de réseau et envoie les pesées gardées dès qu'il revient. */
+function OfflineBar({ user }: { user: number }) {
+  const { online, list } = useOffline(); const qc = useQueryClient(); const toast = useToast(); const mine = list.filter((p) => p.user === user); const wait = mine.filter((p) => !p.error); const bad = mine.filter((p) => p.error);
+  useEffect(() => {
+    const go = async () => { const n = await flush(user, async (p) => { await api('POST', `/collections/${p.request}/confirm`, p.body); }); if (n) { await qc.invalidateQueries(); toast(plural(n, 'pesée envoyée', 'pesées envoyées') + '.'); } };
+    go(); const id = setInterval(() => { if (navigator.onLine) go(); }, 30_000); addEventListener('online', go); return () => { clearInterval(id); removeEventListener('online', go); };
+  }, [user, qc, toast]);
+  if (online && !mine.length) return null;
+  return <div className="offbar" role="status">{!online && <p><CloudOff size={18} aria-hidden />Pas de réseau. Vous voyez les dernières données gardées sur cet appareil.</p>}{wait.length > 0 && <p>{plural(wait.length, 'pesée attend', 'pesées attendent')} le réseau.</p>}
+    {bad.map((p) => <p key={p.id} className="refused"><span>COL-{String(p.request).padStart(5, '0')}, {num(p.kg)} kg : {p.error}</span><Button kind="plain" onClick={() => discard(p.id)}>Supprimer cette pesée</Button></p>)}</div>;
 }

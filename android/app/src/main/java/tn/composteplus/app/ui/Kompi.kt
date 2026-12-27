@@ -29,9 +29,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import tn.composteplus.app.data.tr
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,25 +61,24 @@ import tn.composteplus.app.AppViewModel
 import tn.composteplus.app.Party
 import tn.composteplus.app.R
 import tn.composteplus.app.data.ApiException
-import tn.composteplus.app.data.DawraState
+import tn.composteplus.app.data.KompiState
 import tn.composteplus.app.data.GoalBody
 import tn.composteplus.app.data.apiCall
 import tn.composteplus.app.data.formatKg
 import tn.composteplus.app.data.formatNumber
 import tn.composteplus.app.data.orThrow
 import tn.composteplus.app.data.parseKg
-import tn.composteplus.app.data.plural
 
 private val IMAGES = mapOf(
-    "dodo" to R.drawable.dawra_dodo, "eveil" to R.drawable.dawra_eveil, "germe" to R.drawable.dawra_germe, "sourire" to R.drawable.dawra_sourire,
-    "salut" to R.drawable.dawra_salut, "saut" to R.drawable.dawra_saut, "seau" to R.drawable.dawra_seau,
+    "dodo" to R.drawable.kompi_dodo, "eveil" to R.drawable.kompi_eveil, "germe" to R.drawable.kompi_germe, "sourire" to R.drawable.kompi_sourire,
+    "salut" to R.drawable.kompi_salut, "saut" to R.drawable.kompi_saut, "seau" to R.drawable.kompi_seau,
 )
-private val BLINKS = mapOf("eveil" to R.drawable.dawra_eveil_clin, "germe" to R.drawable.dawra_germe_clin, "sourire" to R.drawable.dawra_clin)
+private val BLINKS = mapOf("eveil" to R.drawable.kompi_eveil_clin, "germe" to R.drawable.kompi_germe_clin, "sourire" to R.drawable.kompi_clin)
 private val STAGE_POSES = listOf("dodo", "eveil", "germe", "sourire")
 
-/** Dawra vivante : elle flotte, cligne des yeux et saute quand on la touche. Elle reste immobile si l'appareil demande moins d'animations. */
+/** Kompi vivant : il flotte, cligne des yeux et saute quand on le touche. Il reste immobile si l'appareil demande moins d'animations. */
 @Composable
-fun Dawra(pose: String, size: Int, modifier: Modifier = Modifier) {
+fun Kompi(pose: String, size: Int, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val still = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     var closed by remember(pose) { mutableStateOf(false) }
@@ -93,7 +92,7 @@ fun Dawra(pose: String, size: Int, modifier: Modifier = Modifier) {
         if (!still && pose in BLINKS) while (true) { delay(2600L + Random.nextLong(2600)); closed = true; delay(140); closed = false }
     }
     Image(
-        painterResource((if (closed) BLINKS[pose] else null) ?: IMAGES.getValue(pose)), contentDescription = "Dawra, la mascotte",
+        painterResource((if (closed) BLINKS[pose] else null) ?: IMAGES.getValue(pose)), contentDescription = tr("Kompi, la mascotte"),
         modifier = modifier.size(size.dp).graphicsLayer {
             val j = jump.value
             val up = sin(j * PI).toFloat()
@@ -102,7 +101,7 @@ fun Dawra(pose: String, size: Int, modifier: Modifier = Modifier) {
             translationY = -5.dp.toPx() * drift - this.size.height * .2f * up
             rotationZ = if (j == 0f) 0f else sin(j * PI * 4).toFloat() * 5f * (1 - j)
             scaleX = pop.value * (1 + squash); scaleY = pop.value * (1 - squash)
-        }.clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = "Faire sauter Dawra") {
+        }.clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = tr("Faire sauter Kompi")) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             if (!still) scope.launch { jump.snapTo(0f); jump.animateTo(1f, tween(700)); jump.snapTo(0f) }
         },
@@ -111,10 +110,10 @@ fun Dawra(pose: String, size: Int, modifier: Modifier = Modifier) {
 
 /** Fenêtre de fête : badge gagné, déclaration ou demande envoyée. */
 @Composable
-fun DawraParty(party: Party, onClose: () -> Unit) = Dialog(onDismissRequest = onClose) {
+fun KompiParty(party: Party, onClose: () -> Unit) = Dialog(onDismissRequest = onClose) {
     Surface(shape = RoundedCornerShape(30.dp), color = Color.White) {
         Column(Modifier.padding(horizontal = 22.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Dawra(party.pose, 210)
+            Kompi(party.pose, 210)
             Text(party.title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             Text(party.text, color = Gris, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
             PrimaryButton("Continuer", modifier = Modifier.padding(top = 8.dp), onClick = onClose)
@@ -129,7 +128,7 @@ private val BADGES = mapOf(
 )
 private fun badge(key: String) = BADGES[key] ?: ("Objectif du mois" to R.drawable.ic_check)
 
-private fun speech(s: DawraState): String = when {
+private fun speech(s: KompiState): String = when {
     !s.onboarded && s.stage == 1 && s.declarations == 0 -> "Zzz… Une première déclaration, et je commence mon cycle !"
     s.stage == 1 -> "Je dors encore : je me réveillerai à votre première collecte confirmée."
     s.monthKg >= s.goalKg -> "Objectif du mois atteint. Bravo !"
@@ -141,22 +140,22 @@ private fun stepLabel(key: String) = when (key) {
     "declaration" -> "Déclarer des déchets"; "demande" -> "Demander une collecte"; "article" -> "Lire un premier article"; else -> "Première collecte confirmée"
 }
 
-/** Carte de Dawra sur l'accueil : bulle, premiers pas, puis série de jours, objectif du mois et badges. */
+/** Carte de Kompi sur l'accueil : bulle, premiers pas, puis série de jours, objectif du mois et badges. */
 @Composable
-fun DawraCard(vm: AppViewModel, s: DawraState, go: (String) -> Unit) {
+fun KompiCard(vm: AppViewModel, s: KompiState, go: (String) -> Unit) {
     var editing by remember { mutableStateOf(false) }
     LaunchedEffect(s.newBadges) {
         if (s.newBadges.isNotEmpty() && vm.party == null) {
             val (name, _) = badge(s.newBadges.last())
             vm.party = Party("saut", name, if (s.newBadges.size > 1) "Vous venez de gagner ${s.newBadges.size} badges. Continuez !" else "Vous venez de gagner un nouveau badge. Continuez !")
-            try { apiCall { vm.api.dawraSeen().orThrow() } } catch (_: ApiException) { }
+            try { apiCall { vm.api.kompiSeen().orThrow() } } catch (_: ApiException) { }
         }
     }
     Panel(color = Color(0xFFF5FADC)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Dawra(if (s.monthKg >= s.goalKg && s.stage == 4) "saut" else STAGE_POSES[(s.stage - 1).coerceIn(0, 3)], 124)
+            Kompi(if (s.monthKg >= s.goalKg && s.stage == 4) "saut" else STAGE_POSES[(s.stage - 1).coerceIn(0, 3)], 124)
             Surface(Modifier.weight(1f).padding(start = 6.dp), color = Color.White, shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomEnd = 18.dp, bottomStart = 4.dp)) {
-                Column(Modifier.padding(14.dp)) { Text("Dawra", color = Feuille, style = MaterialTheme.typography.labelMedium); Text(speech(s), style = MaterialTheme.typography.labelLarge) }
+                Column(Modifier.padding(14.dp)) { Text("Kompi", color = Feuille, style = MaterialTheme.typography.labelMedium); Text(speech(s), style = MaterialTheme.typography.labelLarge) }
             }
         }
         if (!s.onboarded) {
@@ -171,9 +170,9 @@ fun DawraCard(vm: AppViewModel, s: DawraState, go: (String) -> Unit) {
             }
         } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) { Text(s.streak.toString(), style = MaterialTheme.typography.titleLarge); Text(plural(s.streak, "jour").substringAfter(' ') + " de suite", color = Gris, style = MaterialTheme.typography.bodySmall) }
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) { Text(s.streak.toString(), style = MaterialTheme.typography.titleLarge); Text(if (s.streak < 2) "jour de suite" else "jours de suite", color = Gris, style = MaterialTheme.typography.bodySmall) }
             }
-            Surface(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClickLabel = "Modifier l'objectif") { editing = true }, color = Color.White) {
+            Surface(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClickLabel = tr("Modifier l'objectif")) { editing = true }, color = Color.White) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) { Text("${formatNumber(s.monthKg)} / ${formatKg(s.goalKg)}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); Icon(painterResource(R.drawable.ic_pencil), contentDescription = null, modifier = Modifier.size(16.dp), tint = Gris) }
                     Bar((s.monthKg / s.goalKg).toFloat())
@@ -206,7 +205,7 @@ private fun GoalDialog(vm: AppViewModel, current: Double, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose, title = { Text("Objectif du mois") },
         text = { Column { Muted("Seuls les kilos pesés et confirmés par l'agent comptent."); Input(value, { value = it }, "Kilogrammes", state.error ?: "Saisissez au moins 1 kg.".takeIf { kg == null }, keyboard = KeyboardType.Decimal) } },
-        confirmButton = { TextButton(enabled = kg != null && !state.busy, onClick = { submit { vm.api.dawraGoal(GoalBody(kg!!)).orThrow(); vm.changed("Objectif enregistré."); onClose() } }) { Text("Enregistrer") } },
+        confirmButton = { TextButton(enabled = kg != null && !state.busy, onClick = { submit { vm.api.kompiGoal(GoalBody(kg!!)).orThrow(); vm.changed("Objectif enregistré."); onClose() } }) { Text("Enregistrer") } },
         dismissButton = { TextButton(onClick = onClose) { Text("Fermer") } },
     )
 }

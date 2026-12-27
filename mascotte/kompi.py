@@ -1,5 +1,5 @@
-"""Dawra, mascotte de COMPOSTE PLUS, modélisée et rendue avec Blender (pip install bpy).
-Usage : python dawra.py DOSSIER [pose ...] [--taille 640] [--echantillons 96]"""
+"""Kompi, mascotte de COMPOSTE PLUS, modélisée et rendue avec Blender (pip install bpy).
+Usage : python kompi.py DOSSIER [pose ...] [--taille 640] [--echantillons 96]"""
 import math, os, sys
 import bpy
 from mathutils import Vector
@@ -151,7 +151,7 @@ def scene(size, samples):
         l = bpy.data.lights.new('l', 'AREA'); l.energy = e; l.size = z; l.color = c; o = bpy.data.objects.new('l', l); o.location = p; o.rotation_euler = (-Vector(p)).to_track_quat('-Z', 'Y').to_euler(); s.collection.objects.link(o)
     bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, -1.73)); bpy.context.object.is_shadow_catcher = True
     c = bpy.data.cameras.new('c'); c.lens = 96; o = bpy.data.objects.new('c', c); o.location = (0, -13.2, 1.5); t = Vector((0, 0, .3)); o.rotation_euler = (t - o.location).to_track_quat('-Z', 'Y').to_euler(); s.collection.objects.link(o); s.camera = o
-    ROOT = bpy.data.objects.new('dawra', None); s.collection.objects.link(ROOT)
+    ROOT = bpy.data.objects.new('kompi', None); s.collection.objects.link(ROOT)
 
 def soften(path):
     import numpy as np

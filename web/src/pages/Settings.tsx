@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { LangSwitch } from '../lang';
+import { disablePush, enablePush, pushEnabled, pushSupported } from '../push';
 import { get } from '../api';
 import { Category } from '../art';
 import { useCan, useMe } from '../App';
@@ -12,8 +14,15 @@ export function Parametres() {
 }
 function Profile() {
   const me = useMe(); const p = useAction({ done: 'Profil modifié.' }); const [k, setK] = useState(0); const w = useAction({ done: 'Mot de passe modifié.', after: () => setK((x) => x + 1) });
-  return <div className="halves"><section className="panel"><h2>Mes informations</h2><p className="lead">{me.email}, {me.role_label}</p><Form initial={me} submit="Enregistrer" busy={p.busy} error={p.error} onSubmit={(v) => p.run('PATCH', '/auth/me', v)} fields={[{ k: 'full_name', label: 'Nom complet', required: true, full: true }, { k: 'phone', label: 'Téléphone', type: 'tel', required: true }, { k: 'address', label: 'Adresse', required: true }]} /></section>
+  return <div className="halves"><section className="panel"><h2>Mes informations</h2><p className="lead">{me.email}, {me.role_label}</p><Form initial={me} submit="Enregistrer" busy={p.busy} error={p.error} onSubmit={(v) => p.run('PATCH', '/auth/me', v)} fields={[{ k: 'full_name', label: 'Nom complet', required: true, full: true }, { k: 'phone', label: 'Téléphone', type: 'tel', required: true }, { k: 'address', label: 'Adresse', required: true }]} /></section><Device />
     <section className="panel"><h2>Mot de passe</h2><p className="lead">Vos autres appareils seront déconnectés.</p><Form key={k} submit="Modifier le mot de passe" busy={w.busy} error={w.error} onSubmit={(v) => w.run('POST', '/auth/change-password', v)} fields={[{ k: 'current_password', label: 'Mot de passe actuel', type: 'password', required: true, full: true, autoComplete: 'current-password' }, { k: 'password', label: 'Nouveau mot de passe', type: 'password', required: true, full: true, autoComplete: 'new-password', hint: 'Au moins 8 caractères, avec une lettre et un chiffre.' }]} /></section></div>;
+}
+/** Réglages propres à cet appareil : langue et notifications. */
+function Device() {
+  const [on, setOn] = useState<boolean | null>(null); const [busy, setBusy] = useState(false); const [err, setErr] = useState(''); useEffect(() => { pushEnabled().then(setOn).catch(() => setOn(false)); }, []);
+  const toggle = async () => { setBusy(true); setErr(''); try { if (on) { await disablePush(); setOn(false); } else { await enablePush(); setOn(true); } } catch (e: any) { setErr(e.message); } finally { setBusy(false); } };
+  return <section className="panel"><h2>Cet appareil</h2><div className="device"><span><b>Notifications</b><small>{on ? 'Vous êtes prévenu même quand le site est fermé.' : pushSupported() ? 'Soyez prévenu même quand le site est fermé.' : "Ce navigateur ne permet pas les notifications. Sur iPhone, ajoutez d'abord le site à l'écran d'accueil."}</small></span>{pushSupported() && <Button kind={on ? 'plain' : 'primary'} busy={busy} onClick={toggle}>{on ? 'Désactiver' : 'Activer'}</Button>}</div>{err && <p className="field-error">{err}</p>}
+    <div className="device"><span><b>Langue</b><small>L'affichage change sur cet appareil seulement.</small></span><LangSwitch /></div></section>;
 }
 function Categories() {
   const [e, setE] = useState<any>(null); const q = useQuery({ queryKey: ['categories', 'all'], queryFn: () => get<any[]>('/categories?all=true') }); const act = useAction({ done: 'Catégorie enregistrée.', after: () => setE(null) }); const close = () => { setE(null); act.reset(); };

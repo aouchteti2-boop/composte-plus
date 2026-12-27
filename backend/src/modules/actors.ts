@@ -4,7 +4,7 @@ import { can, requires } from '../lib/auth.js';
 import { many, one, paginate, pool, tx, Where } from '../lib/db.js';
 import { conflict, invalid, notFound } from '../lib/errors.js';
 import { log } from '../lib/events.js';
-import { bool, id, kg, nullable, nullableEmail, optText, pageQuery, text } from '../lib/validate.js';
+import { bool, id, kg, nullable, nullableEmail, optText, pageQuery, paired, position, text } from '../lib/validate.js';
 
 export const organizations = Router();
 export const centres = Router();
@@ -49,8 +49,8 @@ const centreSelect = `SELECT c.*, u.full_name AS manager_name,
 const centreBody = z.object({
   name: text('Nom', 150, 2), address: text('Adresse', 300, 3), email: nullableEmail, phone: nullable(30),
   manager_id: id.nullish().transform((v) => v ?? null), capacity_kg: kg('Capacité', 100_000_000).nullish().transform((v) => v ?? null),
-  status: z.enum(['ACTIF', 'MAINTENANCE', 'FERME']).default('ACTIF'),
-});
+  status: z.enum(['ACTIF', 'MAINTENANCE', 'FERME']).default('ACTIF'), ...position,
+}).refine(paired, 'Position incomplète.');
 async function checkManager(managerId: number | null) {
   if (managerId && !(await one(pool, "SELECT 1 FROM users WHERE id=$1 AND role_code='GESTIONNAIRE' AND is_active", [managerId]))) throw invalid('manager_id', 'Le responsable doit être un gestionnaire de centre actif.');
 }
@@ -63,7 +63,7 @@ centres.get('/', requires('centres.manage', 'collections.manage', 'collections.p
 centres.post('/', requires('centres.manage'), async (req, res) => {
   const b = centreBody.parse(req.body); await checkManager(b.manager_id);
   res.status(201).json(await tx(async (db) => {
-    const c = await one(db, 'INSERT INTO composting_centres (name,address,email,phone,manager_id,capacity_kg,status) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *', [b.name, b.address, b.email, b.phone, b.manager_id, b.capacity_kg, b.status]);
+    const c = await one(db, 'INSERT INTO composting_centres (name,address,email,phone,manager_id,capacity_kg,status,latitude,longitude) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *', [b.name, b.address, b.email, b.phone, b.manager_id, b.capacity_kg, b.status, b.latitude, b.longitude]);
     await log(db, req.user.id, 'CENTRE_CREE', 'centre', c.id, { nom: b.name });
     return c;
   }));
@@ -71,7 +71,7 @@ centres.post('/', requires('centres.manage'), async (req, res) => {
 centres.put('/:id', requires('centres.manage'), async (req, res) => {
   const cid = id.parse(req.params.id); const b = centreBody.parse(req.body); await checkManager(b.manager_id);
   res.json(await tx(async (db) => {
-    const c = await one(db, 'UPDATE composting_centres SET name=$2,address=$3,email=$4,phone=$5,manager_id=$6,capacity_kg=$7,status=$8,updated_at=now() WHERE id=$1 RETURNING *', [cid, b.name, b.address, b.email, b.phone, b.manager_id, b.capacity_kg, b.status]);
+    const c = await one(db, 'UPDATE composting_centres SET name=$2,address=$3,email=$4,phone=$5,manager_id=$6,capacity_kg=$7,status=$8,latitude=$9,longitude=$10,updated_at=now() WHERE id=$1 RETURNING *', [cid, b.name, b.address, b.email, b.phone, b.manager_id, b.capacity_kg, b.status, b.latitude, b.longitude]);
     if (!c) throw notFound('Centre');
     await log(db, req.user.id, 'CENTRE_MODIFIE', 'centre', cid, { nom: b.name, statut: b.status });
     return c;

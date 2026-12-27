@@ -16,7 +16,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -106,6 +105,13 @@ fun CollectionScreen(vm: AppViewModel, id: Int, onBack: () -> Unit, go: (String)
                         }
                     }
                 }
+                if (c.status in listOf("ACCEPTEE", "PLANIFIEE", "EN_COURS")) Panel {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        QrCode("${vm.app.siteUrl}/collectes/${c.id}")
+                        Text("Montrez ce code à l'agent", style = MaterialTheme.typography.titleMedium)
+                        Muted("Il ouvrira directement votre demande.")
+                    }
+                }
                 ErrorText(state.error)
                 if (c.cancellable) SecondaryButton("Annuler la demande", enabled = !state.busy) { cancel = true }
                 if (c.status == "COLLECTEE") SecondaryButton("Voir ma contribution") { go("contribution") }
@@ -130,6 +136,8 @@ private fun CollectionForm(vm: AppViewModel, user: User, available: List<Declara
     var address by rememberSaveable { mutableStateOf(first?.address ?: user.address) }
     var date by rememberSaveable { mutableStateOf(first?.preferredDate?.takeIf { it > today().toString() } ?: today().plusDays(1).toString()) }
     var notes by rememberSaveable { mutableStateOf("") }
+    var latitude by rememberSaveable { mutableStateOf<Double?>(null) }
+    var longitude by rememberSaveable { mutableStateOf<Double?>(null) }
     val (state, submit) = rememberSubmitter()
     if (available.isEmpty()) { EmptyState("Aucun déchet à collecter", "Déclarez d'abord vos déchets, puis revenez demander leur collecte."); return }
     val selected = available.filter { it.id in chosen }
@@ -147,11 +155,12 @@ private fun CollectionForm(vm: AppViewModel, user: User, available: List<Declara
         }
         if (state.fields["declaration_ids"] != null) ErrorText(state.fields["declaration_ids"])
         Input(address, { address = it }, "Adresse de collecte", state.fields["address"], "Vérifiez qu'elle est exacte.")
+        PlaceButton(latitude?.let { a -> longitude?.let { o -> a to o } }) { latitude = it?.first; longitude = it?.second }
         DateInput(date, "Date souhaitée", state.fields["preferred_date"]) { date = it }
         Input(notes, { notes = it }, "Informations pour l'agent (facultatif)", state.fields["notes"], lines = 2)
         if (state.fields.isEmpty()) ErrorText(state.error)
         PrimaryButton(if (selected.isEmpty()) "Sélectionnez une déclaration" else "Demander la collecte de ${formatKg(selected.sumOf { it.estimatedKg })}", state.busy, selected.isNotEmpty() && address.isNotBlank()) {
-            submit { val c = vm.api.createCollection(CollectionBody(selected.map { it.id }, address.trim(), date, notes.trim())); vm.changed(); vm.party = Party("salut", "Demande envoyée", "Vous serez averti dès que la date de collecte sera fixée."); onSaved(c.id) }
+            submit { val c = vm.api.createCollection(CollectionBody(selected.map { it.id }, address.trim(), date, notes.trim(), latitude, longitude)); vm.changed(); vm.party = Party("salut", "Demande envoyée", "Vous serez averti dès que la date de collecte sera fixée."); onSaved(c.id) }
         }
     }
 }

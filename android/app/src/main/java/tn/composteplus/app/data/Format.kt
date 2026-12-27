@@ -9,10 +9,10 @@ import java.util.Locale
 
 private val TUNIS: ZoneId = ZoneId.of("Africa/Tunis")
 private val DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.FRANCE)
-private val DATE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm", Locale.FRANCE)
+private val DATE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.FRANCE)
 
 fun formatNumber(n: Double): String = NumberFormat.getNumberInstance(Locale.FRANCE).apply { maximumFractionDigits = 2 }.format(n).replace('\u202f', '\u00a0')
-fun formatKg(n: Double?): String = if (n == null) "–" else "${formatNumber(n)}\u00a0kg"
+fun formatKg(n: Double?): String = if (n == null) "–" else "${formatNumber(n)}\u00a0${if (Lang.arabic) "كغ" else "kg"}"
 
 /** Accepte une date simple (AAAA-MM-JJ) ou un horodatage ISO, affiché à l'heure tunisienne. */
 fun formatDate(s: String?): String = when {
@@ -31,7 +31,7 @@ fun parseKg(s: String): Double? {
 }
 fun isValidPassword(s: String) = s.length >= 8 && s.any { it.isLetter() } && s.any { it.isDigit() }
 fun reference(prefix: String, id: Int) = "$prefix-${id.toString().padStart(5, '0')}"
-fun plural(n: Int, one: String, many: String = one + "s") = "$n ${if (n < 2) one else many}"
+fun plural(n: Int, one: String, many: String = one + "s") = if (Lang.arabic) "$n ${tr(many)}" else "$n ${if (n < 2) one else many}"
 
 val USER_TYPES = linkedMapOf(
     "CITOYEN" to "Citoyen", "MENAGE" to "Ménage", "RESTAURANT" to "Restaurant", "CAFE" to "Café", "MARCHE" to "Marché",

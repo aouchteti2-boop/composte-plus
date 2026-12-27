@@ -24,7 +24,7 @@ const limiter = rateLimit({
 });
 
 const profileSql = `
-  SELECT u.id, u.full_name, u.email, u.phone, u.role_code, r.label AS role_label, u.user_type, u.address, u.is_demo,
+  SELECT u.id, u.full_name, u.email, u.phone, u.role_code, r.label AS role_label, u.user_type, u.address, u.district, u.is_demo,
          u.created_at, o.name AS organization_name,
          ARRAY(SELECT permission_code FROM role_permissions WHERE role_code = u.role_code ORDER BY 1) AS permissions
   FROM users u JOIN roles r ON r.code = u.role_code LEFT JOIN organizations o ON o.id = u.organization_id
@@ -41,7 +41,7 @@ async function openSession(db: Db, userId: number, client: 'web' | 'mobile') {
 const registerBody = z.object({
   full_name: text('Nom complet', 120, 2), email, phone, password,
   user_type: z.enum([...PRODUCER_TYPES, 'AGRICULTEUR'], { error: "Type d'utilisateur invalide." }),
-  address: text('Adresse', 300, 3), organization_name: nullable(150),
+  address: text('Adresse', 300, 3), district: nullable(80), organization_name: nullable(150),
 }).refine((b) => !ORG_TYPES.includes(b.user_type) || b.organization_name, { path: ['organization_name'], message: "Le nom de l'établissement est obligatoire." });
 
 // Inscription publique : uniquement producteurs et bénéficiaires. Les comptes professionnels sont créés par un administrateur.
@@ -56,8 +56,8 @@ auth.post('/register', limiter, async (req, res) => {
       orgId = (await one(db, 'INSERT INTO organizations (name, type, email, phone, address, responsible_person) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
         [b.organization_name, farmer ? 'PARTENAIRE' : 'PRODUCTEUR', b.email, b.phone, b.address, b.full_name])).id;
     }
-    const u = await one(db, `INSERT INTO users (full_name, email, phone, password_hash, role_code, user_type, address, organization_id)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`, [b.full_name, b.email, b.phone, hash, farmer ? 'BENEFICIAIRE' : 'PRODUCTEUR', b.user_type, b.address, orgId]);
+    const u = await one(db, `INSERT INTO users (full_name, email, phone, password_hash, role_code, user_type, address, organization_id, district)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`, [b.full_name, b.email, b.phone, hash, farmer ? 'BENEFICIAIRE' : 'PRODUCTEUR', b.user_type, b.address, orgId, b.district]);
     if (farmer) {
       await db.query("INSERT INTO beneficiaries (name, type, phone, email, address, user_id) VALUES ($1,'AGRICULTEUR',$2,$3,$4,$5)", [b.organization_name ?? b.full_name, b.phone, b.email, b.address, u.id]);
     }
@@ -135,9 +135,9 @@ auth.post('/reset-password', limiter, async (req, res) => {
 auth.get('/me', authenticate, async (req, res) => { res.json(await profile(pool, req.user.id)); });
 
 auth.patch('/me', authenticate, async (req, res) => {
-  const b = z.object({ full_name: text('Nom complet', 120, 2), phone, address: text('Adresse', 300, 3) }).parse(req.body);
+  const b = z.object({ full_name: text('Nom complet', 120, 2), phone, address: text('Adresse', 300, 3), district: nullable(80).optional() }).parse(req.body);
   await tx(async (db) => {
-    await db.query('UPDATE users SET full_name=$2, phone=$3, address=$4, updated_at=now() WHERE id=$1', [req.user.id, b.full_name, b.phone, b.address]);
+    await db.query('UPDATE users SET full_name=$2, phone=$3, address=$4, district=CASE WHEN $6 THEN $5 ELSE district END, updated_at=now() WHERE id=$1', [req.user.id, b.full_name, b.phone, b.address, b.district ?? null, 'district' in req.body]);
     await db.query('UPDATE beneficiaries SET phone=$2, address=$3, updated_at=now() WHERE user_id=$1', [req.user.id, b.phone, b.address]);
     await log(db, req.user.id, 'PROFIL_MODIFIE', 'user', req.user.id);
   });

@@ -5,7 +5,7 @@ import { many, one, paginate, pool, tx, Where, type Db } from '../lib/db.js';
 import { conflict, forbidden, invalid, notFound } from '../lib/errors.js';
 import { adminIds, log, notify } from '../lib/events.js';
 import { frDate, frKg } from '../lib/labels.js';
-import { futureOrToday, id, kgOrZero, optText, pageQuery, pastOrToday, text } from '../lib/validate.js';
+import { futureOrToday, id, kgOrZero, optText, pageQuery, paired, pastOrToday, position, text } from '../lib/validate.js';
 
 export const collections = Router();
 
@@ -24,7 +24,7 @@ function assertNext(from: string, to: string) {
   if (!NEXT[from].includes(to)) throw conflict("Ce changement de statut n'est pas autorisé.", 'TRANSITION_INVALIDE');
 }
 
-const select = `SELECT r.id, r.requester_id, u.full_name AS requester_name, u.phone AS requester_phone, u.user_type, r.address, r.preferred_date, r.notes, r.status, r.closing_reason, r.created_at, r.updated_at,
+const select = `SELECT r.id, r.latitude, r.longitude, r.requester_id, u.full_name AS requester_name, u.phone AS requester_phone, u.user_type, r.address, r.preferred_date, r.notes, r.status, r.closing_reason, r.created_at, r.updated_at,
   a.collector_id, cu.full_name AS collector_name, a.centre_id, c.name AS centre_name, a.scheduled_on, cf.collected_on,
   (SELECT count(*) FROM collection_request_items i WHERE i.request_id=r.id) AS declarations_count,
   (SELECT sum(d.estimated_kg) FROM collection_request_items i JOIN waste_declarations d ON d.id=i.declaration_id WHERE i.request_id=r.id) AS estimated_kg,
@@ -78,13 +78,13 @@ collections.get('/', requires('declarations.create', 'collections.manage', 'coll
 collections.post('/', requires('declarations.create'), async (req, res) => {
   const b = z.object({
     declaration_ids: z.array(id).min(1, 'Sélectionnez au moins une déclaration.').max(50).transform((a) => [...new Set(a)]),
-    address: text('Adresse de collecte', 300, 3), preferred_date: futureOrToday, notes: optText(1000),
-  }).parse(req.body);
+    address: text('Adresse de collecte', 300, 3), preferred_date: futureOrToday, notes: optText(1000), ...position,
+  }).refine(paired, 'Position incomplète.').parse(req.body);
   const rid = await tx(async (db) => {
     const ds = await many(db, 'SELECT id,status,estimated_kg FROM waste_declarations WHERE id=ANY($1) AND user_id=$2 ORDER BY id FOR UPDATE', [b.declaration_ids, req.user.id]);
     if (ds.length !== b.declaration_ids.length) throw invalid('declaration_ids', 'Une déclaration sélectionnée est introuvable.');
     if (ds.some((d) => !['SOUMISE', 'VALIDEE'].includes(d.status))) throw conflict('Une déclaration sélectionnée est déjà en collecte ou n’est plus disponible.', 'STATUT_INVALIDE');
-    const r = await one(db, 'INSERT INTO collection_requests (requester_id,address,preferred_date,notes) VALUES ($1,$2,$3,$4) RETURNING id', [req.user.id, b.address, b.preferred_date, b.notes]);
+    const r = await one(db, 'INSERT INTO collection_requests (requester_id,address,preferred_date,notes,latitude,longitude) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [req.user.id, b.address, b.preferred_date, b.notes, b.latitude, b.longitude]);
     await db.query('INSERT INTO collection_request_items (request_id,declaration_id) SELECT $1, unnest($2::int[])', [r.id, b.declaration_ids]);
     await db.query("UPDATE waste_declarations SET status='EN_COLLECTE',updated_at=now() WHERE id=ANY($1)", [b.declaration_ids]);
     await setStatus(db, r.id, 'EN_ATTENTE', req.user.id);
@@ -96,6 +96,17 @@ collections.post('/', requires('declarations.create'), async (req, res) => {
 });
 
 collections.get('/:id', async (req, res) => { res.json(await detail(id.parse(req.params.id), req.user)); });
+
+/** L'administrateur ou l'agent affecté place la demande sur la carte quand le producteur n'a pas donné sa position. */
+collections.post('/:id/position', requires('collections.manage', 'collections.perform'), async (req, res) => {
+  const rid = id.parse(req.params.id); const b = z.object({ latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }).parse(req.body);
+  await tx(async (db) => {
+    await lock(db, rid); if (!can(req.user, 'collections.manage')) await assertOperator(db, rid, req.user);
+    await db.query('UPDATE collection_requests SET latitude=$2,longitude=$3,updated_at=now() WHERE id=$1', [rid, b.latitude, b.longitude]);
+    await log(db, req.user.id, 'COLLECTE_POSITION', 'collection', rid);
+  });
+  res.json(await detail(rid, req.user));
+});
 
 collections.post('/:id/accept', requires('collections.manage'), async (req, res) => {
   const rid = id.parse(req.params.id);
@@ -148,11 +159,15 @@ collections.post('/:id/start', requires('collections.manage', 'collections.perfo
 collections.post('/:id/confirm', requires('collections.manage', 'collections.perform'), async (req, res) => {
   const rid = id.parse(req.params.id);
   const b = z.object({
-    collected_on: pastOrToday, notes: optText(1000),
+    collected_on: pastOrToday, notes: optText(1000), client_ref: z.uuid().optional(),
     items: z.array(z.object({ declaration_id: id, collected_kg: kgOrZero('Quantité collectée') })).min(1).max(50),
   }).parse(req.body);
   await tx(async (db) => {
     const r = await lock(db, rid); const a = await assertOperator(db, rid, req.user);
+    // Envoi répété après une coupure de réseau : la confirmation existe déjà, rien n'est ajouté.
+    if (b.client_ref && await one(db, 'SELECT 1 FROM collection_confirmations WHERE request_id=$1 AND client_ref=$2', [rid, b.client_ref])) return;
+    // Hors connexion, l'agent n'a pas pu signaler le début de la collecte.
+    if (b.client_ref && r.status === 'PLANIFIEE') { await setStatus(db, rid, 'EN_COURS', req.user.id); r.status = 'EN_COURS'; }
     if (r.status === 'COLLECTEE') throw conflict('Cette collecte a déjà été confirmée.', 'DEJA_CONFIRMEE');
     assertNext(r.status, 'COLLECTEE');
     if (b.collected_on < String((await one(db, 'SELECT created_at::date AS d FROM collection_requests WHERE id=$1', [rid])).d)) throw invalid('collected_on', 'La date de collecte ne peut pas précéder la demande.');
@@ -161,7 +176,7 @@ collections.post('/:id/confirm', requires('collections.manage', 'collections.per
     if (expected.length !== got.length || expected.some((v, i) => v !== got[i])) throw invalid('items', 'Indiquez la quantité collectée pour chaque déclaration de la demande.');
     const total = Math.round(b.items.reduce((s, x) => s + x.collected_kg, 0) * 100) / 100;
     if (total <= 0) throw invalid('items', 'La quantité totale collectée doit être supérieure à 0.');
-    const c = await one(db, 'INSERT INTO collection_confirmations (request_id,centre_id,collector_id,confirmed_by,collected_on,notes) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id', [rid, a.centre_id, a.collector_id, req.user.id, b.collected_on, b.notes]);
+    const c = await one(db, 'INSERT INTO collection_confirmations (request_id,centre_id,collector_id,confirmed_by,collected_on,notes,client_ref) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id', [rid, a.centre_id, a.collector_id, req.user.id, b.collected_on, b.notes, b.client_ref ?? null]);
     for (const it of b.items) await db.query('INSERT INTO collection_confirmation_items (confirmation_id,declaration_id,collected_kg) VALUES ($1,$2,$3)', [c.id, it.declaration_id, it.collected_kg]);
     await db.query("UPDATE waste_declarations SET status='COLLECTEE',updated_at=now() WHERE id=ANY($1)", [expected]);
     await setStatus(db, rid, 'COLLECTEE', req.user.id, `${frKg(total)} collectés`);

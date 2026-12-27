@@ -35,7 +35,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var revision by mutableIntStateOf(0)
         private set
     var message by mutableStateOf<String?>(null)
-    /** Fête affichée par Dawra par-dessus l'écran en cours. */
+    /** Fête affichée par Kompi par-dessus l'écran en cours. */
     var party by mutableStateOf<Party?>(null)
 
     init {
@@ -75,6 +75,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             // Hors connexion, la session est tout de même effacée de l'appareil.
             try { apiCall { api.logout() } } catch (_: ApiException) { }
             app.session.clear()
+            Reminders.stop(app)
             unread = 0
             state = SessionState.SignedOut
         }

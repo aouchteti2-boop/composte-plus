@@ -1,11 +1,11 @@
-// Dawra en 3D temps réel. Le modèle vient de mascotte/web3d.py ; ses couches de déchets et de terre montent avec l'étape (0 accueil, 1 endormie, 2 réveillée, 3 germe, 4 fleur).
+// Kompi en 3D temps réel. Le modèle vient de mascotte/web3d.py ; ses couches de déchets et de terre montent avec l'étape (0 accueil, 1 endormi, 2 réveillé, 3 germe, 4 fleur).
 import { AmbientLight, Box3, CanvasTexture, Color, DirectionalLight, Group, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, type MeshStandardMaterial, type Object3D, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, Vector3, WebGLRenderer } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const PIVOTS: Record<string, [number, number, number]> = { corps: [0, 0, 0], joues: [0, 0, 0], jambes: [0, -1.2, 0], bras_g: [-1.16, .06, 0], bras_d: [1.16, .06, 0], yeux: [0, .2, .5], clin: [0, .2, .5], dort: [0, .1, .5], bouche: [0, -.04, .5], petite_bouche: [0, -.06, .5], plante: [0, 1.24, 0], bourgeon: [0, 1.24, 0], fleur: [0, 1.76, .1], dechets: [0, -1, .45], cailloux: [0, -.5, .45] };
 const ITEMS = ['pomme', 'feuille', 'oeuf', 'carotte'];
-//                    accueil endormie réveillée germe  fleur
+//                    accueil endormi  réveillé  germe  fleur
 const FOOD =          [-.7,   -1.7,    -.7,      -.7,   -.7];
 const EARTH =         [-.26,  -1.7,    -1.1,     -.26,  -.26];
 const PLANT =         [1,     0,       0,        .7,    1];
@@ -21,7 +21,7 @@ const back = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 + 2.2 * (t - 1) ** 3 + 
 type Flying = { o: Group; home: Vector3; floor: Vector3; spin: number; seed: number };
 type Bit = { o: Group; v: Vector3; life: number };
 
-export class DawraScene {
+export class KompiScene {
   /** Étape voulue et place à l'écran : -1 à 1 en largeur et en hauteur, puis taille. */
   target = { stage: 0, x: 0, y: 0, size: 1 };
   private r; private scene = new Scene(); private cam = new PerspectiveCamera(21.2, 1, 1, 60); private root = new Group(); private body = new Group(); private p: Record<string, Group> = {}; private items: Flying[] = []; private bits: Bit[] = []; private leaf?: Group;
@@ -36,7 +36,7 @@ export class DawraScene {
     this.cam.position.set(0, 1.5, 13.2); this.cam.lookAt(0, .3, 0);
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d')!; const gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, '#0a0a0578'); gr.addColorStop(1, '#0a0a0500'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
     this.shadow = new Mesh(new PlaneGeometry(4.6, 2.3), new MeshBasicMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false })); this.shadow.rotation.x = -Math.PI / 2; this.shadow.position.y = -1.76; this.root.add(this.shadow);
-    new GLTFLoader().load('/3d/dawra.glb', (m) => { this.build(m.scene); this.ready(); });
+    new GLTFLoader().load('/3d/kompi.glb', (m) => { this.build(m.scene); this.ready(); });
     const on = <K extends keyof WindowEventMap>(t: EventTarget, k: K, f: (e: WindowEventMap[K]) => void) => { t.addEventListener(k, f as EventListener); this.off.push(() => t.removeEventListener(k, f as EventListener)); };
     on(window, 'pointermove', (e) => { this.look.x = (e.clientX / innerWidth) * 2 - 1; this.look.y = (e.clientY / innerHeight) * 2 - 1; if (this.drag) { const d = e.clientX - this.drag.x; if (Math.abs(d) > 5) this.drag.moved = true; this.turn = this.drag.yaw + d * .011; } });
     on(canvas, 'pointerdown', (e) => { if (this.near(e)) { this.drag = { x: e.clientX, yaw: this.turn, moved: false }; canvas.style.cursor = 'grabbing'; } });
@@ -100,7 +100,7 @@ soil = a * (1. - b); diffuseColor.rgb = mix(vec3(.871,.381,.042), mix(terre, uTo
     if (t > this.blinkAt + .13) this.blinkAt = t + 2 + Math.random() * 3; const blink = t > this.blinkAt || this.hopT < .5; const open = awake > .5;
     p.dort.visible = p.petite_bouche.visible = !open; p.clin.visible = open && blink; p.yeux.visible = open && !blink; p.bouche.visible = open; p.bouche.scale.setScalar(this.hopT < .7 ? 1.25 : 1);
     p.yeux.position.x = damp(p.yeux.position.x, this.look.x * .05, 6, dt); p.yeux.position.y = damp(p.yeux.position.y, .2 - this.look.y * .035, 6, dt);
-    // Orientation : elle regarde le curseur, et on peut la faire tourner
+    // Orientation : il regarde le curseur, et on peut le faire tourner
     if (!this.drag) this.turn = damp(this.turn, 0, 1.6, dt);
     const side = -clamp(this.pos.x / (W / 2), -1, 1) * .34; this.yaw = damp(this.yaw, (side + this.look.x * .28) * awake + .15 * sleep, 4, dt); this.pitch = damp(this.pitch, this.look.y * .12 * awake + .1 * sleep, 4, dt); this.body.rotation.set(this.pitch, this.yaw + this.turn, Math.sin(t * 1.1) * .025);
     // Saut, respiration, salut
@@ -108,7 +108,7 @@ soil = a * (1. - b); diffuseColor.rgb = mix(vec3(.871,.381,.042), mix(terre, uTo
     this.body.position.y = up * .6 - (1 - Math.min(1, squash)) * 1.5; this.body.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash)); this.shadow.scale.setScalar(1 - up * .35);
     const wave = 1 - smoothstep(s, .15, .6); const cheer = Math.max(up, 0); p.bras_d.rotation.z = Math.max((2.05 + Math.sin(t * 6.5) * .24) * wave, cheer * 1.9) + Math.sin(t * 1.7) * .04; p.bras_g.rotation.z = -cheer * 1.9 - Math.sin(t * 1.7 + 1) * .04;
     p.jambes.rotation.x = up * .3;
-    // Déchets : ils flottent, tombent autour d'elle, puis entrent dans le corps
+    // Déchets : ils flottent, tombent autour de lui, puis entrent dans le corps
     for (const f of this.items) {
       const fall = smoothstep(s, .1, .95), eat = clamp((s - 1.05 - (f.seed % 1.3) * .22) / .55, 0, 1); f.o.visible = eat < 1; if (!f.o.visible) continue;
       const x = f.home.x * clamp(this.cam.aspect / 1.4, .72, 1), y = f.home.y + Math.sin(t * .7 + f.seed) * .16;

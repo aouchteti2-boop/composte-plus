@@ -4,6 +4,7 @@ import android.app.Application
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import tn.composteplus.app.data.ComposteApi
+import tn.composteplus.app.data.Lang
 import tn.composteplus.app.data.SessionStore
 import tn.composteplus.app.data.createApi
 
@@ -17,6 +18,7 @@ class CompostePlusApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Lang.load(this)
         session = SessionStore(this)
         connect()
     }
@@ -28,6 +30,9 @@ class CompostePlusApp : Application() {
         session.serverUrl = url
         connect()
     }
+
+    /** Adresse du site, utilisée dans les codes QR. */
+    val siteUrl: String get() = serverUrl.trimEnd('/').removeSuffix("/api")
 
     private fun connect() {
         api = createApi(serverUrl, { session.token }, { sessionExpired.tryEmit(Unit) })

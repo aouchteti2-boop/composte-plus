@@ -33,9 +33,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import tn.composteplus.app.data.tr
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -45,7 +45,7 @@ import tn.composteplus.app.data.Article
 import tn.composteplus.app.data.COLLECTION_STATUS
 import tn.composteplus.app.data.CollectionRequest
 import tn.composteplus.app.data.CompostStock
-import tn.composteplus.app.data.DawraState
+import tn.composteplus.app.data.KompiState
 import tn.composteplus.app.data.Contribution
 import tn.composteplus.app.data.ReceivedCompost
 import tn.composteplus.app.data.USER_TYPES
@@ -55,13 +55,13 @@ import tn.composteplus.app.data.formatKg
 import tn.composteplus.app.data.plural
 import tn.composteplus.app.data.reference
 
-private class HomeData(val dawra: DawraState, val contribution: Contribution, val open: List<CollectionRequest>, val articles: List<Article>)
+private class HomeData(val kompi: KompiState, val contribution: Contribution, val open: List<CollectionRequest>, val articles: List<Article>)
 
 @Composable
 fun Bell(vm: AppViewModel, tint: Color = Encre, go: (String) -> Unit) {
     IconButton(onClick = { go("notifications") }) {
         BadgedBox(badge = { if (vm.unread > 0) Badge { Text(if (vm.unread > 99) "99+" else vm.unread.toString()) } }) {
-            Icon(painterResource(R.drawable.ic_bell), tint = tint, contentDescription = "Notifications, ${vm.unread} non lues")
+            Icon(painterResource(R.drawable.ic_bell), tint = tint, contentDescription = tr("Notifications, ${vm.unread} non lues"))
         }
     }
 }
@@ -117,11 +117,11 @@ private fun QuickAction(icon: Int, label: String, background: Color, tint: Color
 
 @Composable
 fun HomeScreen(vm: AppViewModel, user: User, go: (String) -> Unit) {
-    val resource = rememberResource(vm.revision) { HomeData(vm.api.dawra(), vm.api.contribution(), vm.api.collections(1, true, 3).items, vm.api.articles()) }
+    val resource = rememberResource(vm.revision) { HomeData(vm.api.kompi(), vm.api.contribution(), vm.api.collections(1, true, 3).items, vm.api.articles()) }
     HeroPage {
         Hero(vm, user, go) {
             val d = resource.data
-            if (d != null) Column(Modifier.clickable(onClickLabel = "Voir votre contribution") { go("contribution") }) { MatterFlow(d.contribution) }
+            if (d != null) Column(Modifier.clickable(onClickLabel = tr("Voir votre contribution")) { go("contribution") }) { MatterFlow(d.contribution) }
         }
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -131,7 +131,7 @@ fun HomeScreen(vm: AppViewModel, user: User, go: (String) -> Unit) {
             }
             ResourceView(resource) { d ->
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    DawraCard(vm, d.dawra, go)
+                    KompiCard(vm, d.kompi, go)
                     Section("Vos collectes en cours", "Tout voir") { go("collectes") }
                     if (d.open.isEmpty()) Panel(onClick = { go("nouvelle-declaration") }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -145,6 +145,13 @@ fun HomeScreen(vm: AppViewModel, user: User, go: (String) -> Unit) {
                         COLLECTION_STATUS.keys.forEach { s ->
                             val n = d.contribution.byStatus.firstOrNull { it.status == s }?.n ?: 0
                             if (n > 0) Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { StatusTag(s, COLLECTION_STATUS); Text(n.toString(), style = MaterialTheme.typography.titleMedium) }
+                        }
+                    }
+                    Panel(onClick = { go("classement") }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconTile(R.drawable.ic_trophy, Pousse, Nuit)
+                            Column(Modifier.weight(1f).padding(start = 14.dp)) { Text("Classement des quartiers", style = MaterialTheme.typography.labelLarge); Muted("Chaque kilo confirmé fait avancer votre quartier.") }
+                            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = Gris)
                         }
                     }
                     if (d.articles.isNotEmpty()) {

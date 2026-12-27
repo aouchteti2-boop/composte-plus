@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -68,7 +67,7 @@ private fun LoginScreen(vm: AppViewModel, email: String, onEmail: (String) -> Un
     Column(Modifier.fillMaxSize().background(Color.White).imePadding().verticalScroll(rememberScrollState())) {
       Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))) {
         Image(painterResource(R.drawable.soil), null, Modifier.fillMaxWidth(), contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -0.62f))
-        Dawra("salut", 250, Modifier.align(Alignment.BottomCenter))
+        Kompi("salut", 250, Modifier.align(Alignment.BottomCenter))
       }
       Column(Modifier.navigationBarsPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("COMPOSTE PLUS", style = MaterialTheme.typography.headlineMedium, color = Nuit)
@@ -79,6 +78,7 @@ private fun LoginScreen(vm: AppViewModel, email: String, onEmail: (String) -> Un
         PrimaryButton("Se connecter", state.busy, email.isNotBlank() && password.isNotEmpty()) { submit { vm.signIn(vm.api.login(LoginBody(email.trim(), password))) } }
         SecondaryButton("Créer un compte") { go("inscription") }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { TextButton(onClick = { go("oubli") }) { Text("Mot de passe oublié ?") } }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { LanguageButton() }
         if (BuildConfig.DEBUG) TextButton(onClick = { go("serveur") }) { Text("Version de développement : ${vm.app.serverUrl}") }
       }
     }
@@ -92,6 +92,7 @@ private fun RegisterScreen(vm: AppViewModel, onBack: () -> Unit) {
     var email by rememberSaveable { mutableStateOf("") }
     var phone by rememberSaveable { mutableStateOf("") }
     var address by rememberSaveable { mutableStateOf("") }
+    var district by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     val (state, submit) = rememberSubmitter()
     val withOrganization = type in ORGANIZATION_TYPES
@@ -102,10 +103,11 @@ private fun RegisterScreen(vm: AppViewModel, onBack: () -> Unit) {
         Input(email, { email = it }, "Adresse e-mail", state.fields["email"], keyboard = KeyboardType.Email)
         Input(phone, { phone = it }, "Téléphone", state.fields["phone"], keyboard = KeyboardType.Phone)
         Input(address, { address = it }, "Adresse", state.fields["address"], "Utilisée par défaut pour vos collectes.")
+        if (type != "AGRICULTEUR") Input(district, { district = it }, "Quartier (facultatif)", state.fields["district"], "Pour participer au classement des quartiers.")
         Input(password, { password = it }, "Mot de passe", state.fields["password"], PASSWORD_HINT, password = true)
         ErrorText(state.error)
         PrimaryButton("Créer mon compte", state.busy) {
-            submit { vm.signIn(vm.api.register(RegisterBody(name.trim(), email.trim(), phone.trim(), password, type, address.trim(), organization.trim().takeIf { withOrganization && it.isNotEmpty() }))) }
+            submit { vm.signIn(vm.api.register(RegisterBody(name.trim(), email.trim(), phone.trim(), password, type, address.trim(), district.trim().ifEmpty { null }, organization.trim().takeIf { withOrganization && it.isNotEmpty() }))) }
         }
     }
 }
