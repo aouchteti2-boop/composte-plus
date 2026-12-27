@@ -7,8 +7,12 @@ Résultats obtenus les 26 et 27/12/2026 avec Node.js 22 et PostgreSQL 16.
 | API et règles métier | Vitest, Supertest, vrai PostgreSQL | **55 tests réussis sur 55** |
 | Parcours complet en 10 étapes | Playwright, base vierge | **Réussi**, sans erreur technique |
 | Couche réseau Android | Compilateur Kotlin, exécution contre l'API réelle | **29 vérifications réussies sur 29** |
-| Application Android | GitHub Actions, émulateur Android 14 relié à l'API réelle | **Réussi** : connexion, déclaration, demande de collecte, 17 écrans parcourus, aucun plantage |
+| Application Android | GitHub Actions, émulateur Android 13 relié à l'API réelle | **Réussi** : connexion, déclaration, demande de collecte, 19 captures, aucun plantage |
 | Affichage web | 1360 px et 390 px | Aucun débordement horizontal sur les pages contrôlées |
+
+## Instabilité connue de l'émulateur
+
+L'émulateur de GitHub Actions s'arrête parfois tout seul, le plus souvent après le défilement de l'accueil. Lors de l'essai de diagnostic (Android 11, 13 et deux variantes d'Android 14), trois émulateurs sur quatre ont terminé le parcours. Dans le journal du quatrième, aucun plantage de l'application n'apparaît. La cause exacte n'est pas établie. L'essai recommence donc une fois si l'émulateur a disparu, mais jamais si l'application a échoué.
 
 ## Non exécuté
 
