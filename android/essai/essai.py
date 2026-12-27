@@ -24,10 +24,11 @@ def tap(text, exact=False, scroll=True, last=False, tries=10):
         n = find(text, exact, last)
         if n is not None:
             x, y = centre(n); adb('shell', 'input', 'tap', str(x), str(y)); time.sleep(1.3); return
-        if scroll and i >= 2: swipe()
+        if scroll and i >= 2: swipe(i < 7)
         time.sleep(1)
     shot('echec'); print([norm(n.get('text')) for n in nodes() if n.get('text')]); sys.exit(f'Introuvable : {text}')
-def swipe(up=True): adb('shell', 'input', 'swipe', '540', '1500' if up else '700', '540', '700' if up else '1500', '350'); time.sleep(.8)
+# Ne pas tirer au-delà du haut d'une page : l'effet d'étirement fige l'émulateur en rendu logiciel.
+def swipe(up=True): adb('shell', 'input', 'swipe', '540', '1500' if up else '900', '540', '700' if up else '1500', '700'); time.sleep(.9)
 def wait(text, seconds=30):
     for _ in range(seconds):
         if find(text) is not None: return
@@ -46,7 +47,7 @@ before = api('/declarations', token)['total']
 adb('shell', 'am', 'start', '-W', '-n', 'tn.composteplus.app.debug/tn.composteplus.app.MainActivity')
 wait('Se connecter', 60); shot('01-connexion')
 tap('Adresse e-mail'); type_('citoyen@demo.composteplus.test'); hide(); tap('Mot de passe', exact=True); type_('Demo2026!'); hide(); tap('Se connecter', exact=True)
-wait('Continuer'); shot('02a-dawra-badge'); tap('Continuer', exact=True); wait('Bonjour Amira'); shot('02-accueil'); swipe(); swipe(); shot('03-accueil-suite'); swipe(False); swipe(False); swipe(False)
+wait('Continuer'); shot('02a-dawra-badge'); tap('Continuer', exact=True); wait('Bonjour Amira'); shot('02-accueil'); swipe(); swipe(); shot('03-accueil-suite'); swipe(False)
 tap('Déclarer', exact=True); wait('Que voulez-vous composter'); tap('Marc de café et thé'); shot('04-declaration')
 for _ in range(2): swipe()
 tap('5 kg', exact=True); shot('05-declaration-suite'); tap('Enregistrer la déclaration'); wait('Déclaration enregistrée'); shot('05b-dawra-declaration'); tap('Continuer', exact=True); wait('Demander la collecte'); shot('06-detail-declaration')
