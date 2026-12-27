@@ -1,0 +1,3 @@
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { dedup, weld, quantize, prune, join } from '@gltf-transform/functions';
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS); const d=await io.read(process.argv[2]); await d.transform(dedup(), weld(), quantize({quantizePosition:14,quantizeNormal:12}), prune()); await io.write(process.argv[3], d);
+let t=0; for (const m of d.getRoot().listMeshes()) for (const p of m.listPrimitives()) t+=p.getIndices().getCount()/3; console.log('triangles',t, d.getRoot().listNodes().map(n=>n.getName()).join(' '));

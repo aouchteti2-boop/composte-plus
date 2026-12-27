@@ -17,7 +17,7 @@ import { dawra } from './modules/dawra.js';
 import { declarations } from './modules/declarations.js';
 import { distributions } from './modules/distributions.js';
 import { reports } from './modules/reports.js';
-import { stats } from './modules/stats.js';
+import { quantities, stats } from './modules/stats.js';
 import { users } from './modules/users.js';
 
 export const app = express();
@@ -32,6 +32,15 @@ const api = express.Router();
 api.get('/health', async (_req, res) => { await pool.query('SELECT 1'); res.json({ status: 'ok' }); });
 /** Permet aux interfaces de signaler clairement la présence de données de démonstration. */
 api.get('/meta', async (_req, res) => { res.json({ demo: !!(await one(pool, 'SELECT 1 FROM users WHERE is_demo LIMIT 1')) }); });
+/** Chiffres publics de la page d'accueil : des totaux seulement, recalculés au plus une fois par minute. */
+let figures: { at: number; data: unknown } | undefined;
+api.get('/public', async (_req, res) => {
+  if (!figures || Date.now() - figures.at > 60_000) {
+    const q = await quantities({});
+    figures = { at: Date.now(), data: { declared_kg: q.declared_kg, collected_kg: q.collected_kg, processed_kg: q.processed_kg, produced_kg: q.produced_kg, distributed_kg: q.distributed_kg, demo: !!(await one(pool, 'SELECT 1 FROM users WHERE is_demo LIMIT 1')) } };
+  }
+  res.json(figures.data);
+});
 api.use('/auth', auth);
 api.use(authenticate);
 api.use('/users', users);

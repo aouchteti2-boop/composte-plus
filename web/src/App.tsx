@@ -10,12 +10,13 @@ import { Collections, CollectionDetail } from './pages/Collections';
 import { Articles } from './pages/Content';
 import { Declarations, DeclarationDetail } from './pages/Declarations';
 import { Distributions } from './pages/Distributions';
-import { Landing } from './pages/Landing';
+import { Legal, LEGAL_PAGES } from './pages/Legal';
 import { Journal, Notifications } from './pages/Misc';
 import { Parametres } from './pages/Settings';
 import { Actors, Centres, Users } from './pages/People';
 import { Button, Empty, ErrorBox, Loading } from './ui';
 
+const Landing = lazy(() => import('./pages/Landing').then((m) => ({ default: m.Landing })));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Reports = lazy(() => import('./pages/Stats').then((m) => ({ default: m.Reports })));
 const Odd = lazy(() => import('./pages/Stats').then((m) => ({ default: m.Odd })));
@@ -41,6 +42,7 @@ const NAV: { to: string; label: string; icon: typeof Bell; perm: string[]; group
 ];
 
 export function App() {
+  const loc = useLocation();
   const qc = useQueryClient();
   const me = useQuery<Me | null, ApiError>({ queryKey: ['me'], queryFn: () => get<Me>('/auth/me').catch((e) => { if (e.status === 401) return null; throw e; }), staleTime: Infinity });
   // Change d'utilisateur en vidant les données du précédent. La requête "me" est conservée car l'écran l'observe.
@@ -49,7 +51,8 @@ export function App() {
   if (me.error) return <div className="content"><ErrorBox error={me.error} retry={me.refetch} /></div>;
   if (me.data === undefined) return <Loading />;
   // Visiteur : page d'accueil publique. Toute autre adresse demande une connexion, puis s'ouvre normalement.
-  if (!me.data) return <Routes><Route path="/" element={<Landing />} /><Route path="*" element={<Auth onLogin={setMe} />} /></Routes>;
+  if (LEGAL_PAGES.includes(loc.pathname.slice(1))) return <Legal page={loc.pathname.slice(1)} />;
+  if (!me.data) return <Routes><Route path="/" element={<Suspense fallback={<Loading />}><Landing /></Suspense>} /><Route path="*" element={<Auth onLogin={setMe} />} /></Routes>;
   return <MeCtx.Provider value={me.data}><Shell me={me.data} logout={async () => { try { await api('POST', '/auth/logout'); } finally { setMe(null); } }} /></MeCtx.Provider>;
 }
 

@@ -1,5 +1,7 @@
 # 17. Dawra, la mascotte
 
+> **Version 3D temps réel.** La page d'accueil anime le vrai modèle avec Three.js (`web/src/dawra3d.ts`). `mascotte/web3d.py` l'exporte et `mascotte/alleger.mjs` le compresse vers `web/public/3d/dawra.glb`. Sans WebGL, ou si le visiteur réduit les animations, les images habituelles s'affichent.
+
 **Dawra** (دورة) signifie « le cycle ». Elle a été dessinée puis modélisée en 3D pour COMPOSTE PLUS, et chaque détail a un sens.
 
 ![Poses de Dawra](captures/dawra.png)

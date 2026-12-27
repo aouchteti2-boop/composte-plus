@@ -7,6 +7,7 @@ from mathutils import Vector
 def rgb(h):
     c = [int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]
     return tuple(((x / 12.92) if x <= .04045 else ((x + .055) / 1.055) ** 2.4) for x in c) + (1,)
+SPHERE, TUBE = (48, 28), (10, 24)   # finesse des formes, réduite pour l'export web
 _mats = {}
 def mat(h, rough=.38, coat=.25, sss=.06, emit=0):
     k = (h, rough, coat, sss, emit)
@@ -23,9 +24,9 @@ def finish(o, m, sub=0):
     if sub: x = o.modifiers.new('s', 'SUBSURF'); x.levels = x.render_levels = sub
     o.parent = ROOT; return o
 def ball(p, s, m, rot=(0, 0, 0)):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=28, location=p, rotation=rot); o = bpy.context.object; o.scale = s if isinstance(s, tuple) else (s,) * 3; return finish(o, m)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=SPHERE[0], ring_count=SPHERE[1], location=p, rotation=rot); o = bpy.context.object; o.scale = s if isinstance(s, tuple) else (s,) * 3; return finish(o, m)
 def tube(pts, r, m, taper=None):
-    c = bpy.data.curves.new('t', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = 10; c.resolution_u = 24; c.use_fill_caps = True
+    c = bpy.data.curves.new('t', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = r; c.bevel_resolution = TUBE[0]; c.resolution_u = TUBE[1]; c.use_fill_caps = True
     s = c.splines.new('NURBS'); s.points.add(len(pts) - 1); s.use_endpoint_u = True; s.order_u = min(4, len(pts))
     for i, p in enumerate(pts): s.points[i].co = (*p, 1); s.points[i].radius = taper[i] if taper else 1
     o = bpy.data.objects.new('t', c); bpy.context.collection.objects.link(o); c.materials.append(m); o.parent = ROOT

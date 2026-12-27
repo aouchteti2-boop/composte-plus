@@ -4,7 +4,7 @@ Résultats obtenus les 26 et 27/12/2026 avec Node.js 22 et PostgreSQL 16.
 
 | Niveau | Outil | Résultat |
 |---|---|---|
-| API et règles métier | Vitest, Supertest, vrai PostgreSQL | **56 tests réussis sur 56** |
+| API et règles métier | Vitest, Supertest, vrai PostgreSQL | **57 tests réussis sur 57** |
 | Parcours complet en 10 étapes | Playwright, base vierge | **Réussi**, sans erreur technique |
 | Couche réseau Android | Compilateur Kotlin, exécution contre l'API réelle | **29 vérifications réussies sur 29** |
 | Application Android | GitHub Actions, émulateur Android 13 relié à l'API réelle | **Réussi** : connexion, déclaration, demande de collecte, 19 captures, aucun plantage |

@@ -53,7 +53,7 @@ Pour repartir d'une démonstration neuve : `npm run seed -- --reset --force`. **
 | Base PostgreSQL | Neon, projet `composte-plus` (Francfort, offre gratuite) |
 | APK | Releases GitHub, relié à ce serveur |
 
-Chaque envoi sur la branche `main` met le site à jour. Sur l'offre gratuite, le serveur s'endort après 15 minutes sans visite : la première page met alors jusqu'à une minute à s'ouvrir. Ouvrez le site quelques minutes avant une présentation.
+Après un envoi sur `main`, lancez **Manual Deploy** dans Render si le site ne se met pas à jour seul. Sur l'offre gratuite, le serveur s'endort après 15 minutes sans visite : la première page met alors jusqu'à une minute à s'ouvrir. Ouvrez le site quelques minutes avant une présentation.
 
 Avec `ALLOW_DEMO_DATA=true`, une base vide reçoit les données de démonstration au premier démarrage. `DEMO_PASSWORD` est alors obligatoire, et le mot de passe public du README-DEV est refusé.
 

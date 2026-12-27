@@ -36,6 +36,10 @@ describe('Indicateurs', () => {
     expect(t.centres.reduce((n: number, c: any) => n + c.stock_kg, 0)).toBe(15);
     expect((await w.citizen.get('/stats/today')).status).toBe(403); expect((await w.manager.get('/stats/today')).status).toBe(403);
   });
+  it('publie seulement des totaux sur la page d’accueil', async () => {
+    const r = await request(app).get('/api/public'); expect(r.status).toBe(200);
+    expect(r.body).toEqual({ declared_kg: 250, collected_kg: 90, processed_kg: 60, produced_kg: 24, distributed_kg: 9, demo: false });
+  });
   it('calcule la contribution personnelle', async () => {
     expect((await w.citizen.get('/stats/me')).body).toMatchObject({ declared_kg: 200, collected_kg: 90, processed_kg: 60, completed: 2 });
     expect((await w.citizen2.get('/stats/me')).body).toMatchObject({ declared_kg: 50, collected_kg: 0, processed_kg: 0 });

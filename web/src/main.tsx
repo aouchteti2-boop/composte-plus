@@ -7,6 +7,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { ApiError } from './api';
 import { App } from './App';
 import './styles.css';
+import './legal.css';
 import { ToastProvider } from './ui';
 
 const client = new QueryClient({ defaultOptions: { queries: { staleTime: 10_000, retry: (n, e) => n < 2 && !(e instanceof ApiError && e.status >= 400 && e.status < 500), placeholderData: (p: unknown) => p } } });
