@@ -97,6 +97,22 @@ stats.get('/dashboard', requires('stats.view'), async (req, res) => {
   res.json({ ...q, users, average_yield: yieldPct, requests_by_status: status, by_category: cats, by_month: months.slice(-12), centres, recent });
 });
 
+/** Travail du jour de l'administration. Ces données décrivent la situation actuelle : aucun filtre ne s'y applique. */
+stats.get('/today', requires('stats.view'), async (_req, res) => {
+  const kgOf = '(SELECT coalesce(sum(d.estimated_kg),0) FROM collection_request_items i JOIN waste_declarations d ON d.id=i.declaration_id WHERE i.request_id=r.id AND i.is_active)';
+  const IN_PROGRESS = "b.status IN ('EN_PREPARATION','EN_COMPOSTAGE','EN_MATURATION')";
+  const [assign, next, waiting, batches, centres] = await Promise.all([
+    many(pool, `SELECT r.id, r.status, u.full_name AS requester_name, r.address, r.preferred_date, ${kgOf} AS estimated_kg FROM collection_requests r JOIN users u ON u.id=r.requester_id WHERE r.status IN ('EN_ATTENTE','ACCEPTEE') ORDER BY r.preferred_date, r.id`),
+    many(pool, `SELECT r.id, r.status, u.full_name AS requester_name, r.address, a.scheduled_on, a.scheduled_on < CURRENT_DATE AS late, g.full_name AS collector_name, ${kgOf} AS estimated_kg FROM collection_requests r JOIN users u ON u.id=r.requester_id JOIN collection_assignments a ON a.request_id=r.id AND a.is_current JOIN users g ON g.id=a.collector_id WHERE r.status IN ('PLANIFIEE','EN_COURS') ORDER BY a.scheduled_on, r.id`),
+    // Déchets pesés qui ne sont encore entrés dans aucun lot.
+    one(pool, 'SELECT coalesce(sum(i.collected_kg - coalesce((SELECT sum(n.quantity_kg) FROM batch_inputs n WHERE n.confirmation_item_id=i.id),0)),0) AS kg FROM collection_confirmation_items i'),
+    many(pool, `SELECT b.id, b.reference, c.name AS centre_name, b.status, b.started_on, b.expected_on, coalesce(b.expected_on < CURRENT_DATE,false) AS late, (SELECT coalesce(sum(n.quantity_kg),0) FROM batch_inputs n WHERE n.batch_id=b.id) AS input_kg, (SELECT max(m.monitored_on) FROM batch_monitoring m WHERE m.batch_id=b.id) AS last_monitored_on FROM compost_batches b JOIN composting_centres c ON c.id=b.centre_id WHERE ${IN_PROGRESS} ORDER BY b.expected_on NULLS LAST, b.id`),
+    many(pool, `SELECT c.id, c.name, c.status, c.capacity_kg, (SELECT coalesce(sum(n.quantity_kg),0) FROM batch_inputs n JOIN compost_batches b ON b.id=n.batch_id WHERE b.centre_id=c.id AND ${IN_PROGRESS}) AS in_progress_kg,
+      (SELECT coalesce(sum(b.available_kg),0) FROM compost_batches b WHERE b.centre_id=c.id AND b.status='TERMINE') - (SELECT coalesce(sum(x.quantity_kg),0) FROM compost_distributions x JOIN compost_batches b ON b.id=x.batch_id WHERE b.centre_id=c.id AND b.status='TERMINE') AS stock_kg FROM composting_centres c WHERE c.status <> 'FERME' ORDER BY c.name`),
+  ]);
+  res.json({ to_assign: { count: assign.length, items: assign.slice(0, 4) }, upcoming: { count: next.length, late: next.filter((r) => r.late).length, items: next.slice(0, 4) }, unbatched_kg: waiting!.kg, batches: { count: batches.length, late: batches.filter((b) => b.late).length, items: batches.slice(0, 4) }, centres });
+});
+
 /** Les sept objectifs du projet et leurs indicateurs. */
 stats.get('/objectives', requires('stats.view'), async (req, res) => {
   const f = parseFilters(req.query); const q = await quantities(f);

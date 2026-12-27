@@ -30,6 +30,12 @@ describe('Indicateurs', () => {
     expect(await dash(`?category=${w.category}`)).toMatchObject({ collected_kg: 90 });
     expect(await dash(`?category=${w.category + 1}`)).toMatchObject({ collected_kg: 0, declared_kg: 0 });
   });
+  it('liste le travail du jour, réservé à l’administration', async () => {
+    const t = (await w.admin.get('/stats/today')).body;
+    expect(t).toMatchObject({ to_assign: { count: 1, items: [{ estimated_kg: 50, status: 'EN_ATTENTE' }] }, upcoming: { count: 0, late: 0 }, unbatched_kg: 30, batches: { count: 0 } });
+    expect(t.centres.reduce((n: number, c: any) => n + c.stock_kg, 0)).toBe(15);
+    expect((await w.citizen.get('/stats/today')).status).toBe(403); expect((await w.manager.get('/stats/today')).status).toBe(403);
+  });
   it('calcule la contribution personnelle', async () => {
     expect((await w.citizen.get('/stats/me')).body).toMatchObject({ declared_kg: 200, collected_kg: 90, processed_kg: 60, completed: 2 });
     expect((await w.citizen2.get('/stats/me')).body).toMatchObject({ declared_kg: 50, collected_kg: 0, processed_kg: 0 });

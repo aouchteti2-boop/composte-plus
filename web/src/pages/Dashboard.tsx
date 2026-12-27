@@ -1,26 +1,54 @@
 import { useQuery } from '@tanstack/react-query';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Link } from 'react-router-dom';
-import { ClipboardList, Layers, Users as UsersIcon } from 'lucide-react';
-import { Avatar, Category, Dawra, Flow, Ring } from '../art';
+import { Check, ClipboardList, Layers, Trash2, Truck, Users as UsersIcon, type LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { useMe } from '../App';
+import { Avatar, Category, Dawra, Flow, Ring, type Pose } from '../art';
 import { get, qs } from '../api';
-import { action, COLLECTION, dateTime, kg, month, num, pct, plural, USER_TYPES } from '../format';
-import { Empty, FilterDates, Filters, FilterSelect, PageHead, Period, Query, Status, useFilters } from '../ui';
+import { action, BATCH, COLLECTION, date, dateTime, kg, month, num, pct, plural, today, USER_TYPES } from '../format';
+import { Empty, FilterDates, Filters, FilterSelect, Period, Query, Status, useFilters } from '../ui';
 
 const SERIES = [['declared', 'Déclaré (estimé)', 'var(--declare)'], ['collected', 'Collecté (confirmé)', 'var(--collecte)'], ['produced', 'Compost produit', 'var(--compost)']] as const;
 const Legend = ({ n = 3 }: { n?: number }) => <div className="legend">{SERIES.slice(0, n).map(([k, l, c]) => <span key={k} style={{ '--c': c } as React.CSSProperties}>{l}</span>)}</div>;
 
+const STAGE: Record<string, Pose> = { EN_PREPARATION: 'eveil', EN_COMPOSTAGE: 'germe', EN_MATURATION: 'germe' };
+const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const when = (d: string) => { const n = days(today(), d); return n === 0 ? "Aujourd'hui" : n === 1 ? 'Demain' : n === -1 ? 'Hier' : date(d); };
+
+/** Accueil : Dawra annonce la priorité du jour. La plus urgente passe en premier. */
+function Hero({ t, name }: { t: any; name: string }) {
+  const say: [Pose, ReactNode, string, string] = t.upcoming.late ? ['salut', <>{plural(t.upcoming.late, 'collecte a dépassé', 'collectes ont dépassé')} la date prévue. Commençons par là.</>, '/collectes', 'Voir les collectes']
+    : t.to_assign.count ? ['salut', <>{plural(t.to_assign.count, 'demande attend', 'demandes attendent')} un agent de collecte.</>, t.to_assign.count === 1 ? `/collectes/${t.to_assign.items[0].id}` : '#affecter', t.to_assign.count === 1 ? 'Ouvrir la demande' : 'Choisir les agents']
+    : t.unbatched_kg > 0 ? ['seau', <>{kg(t.unbatched_kg)} de déchets pesés attendent un lot de compost.</>, '/lots', 'Voir les lots'] : ['saut', 'Tout est à jour. Beau travail !', '/statistiques', 'Voir les rapports'];
+  return <section className="hero"><div className="hero-sun" aria-hidden /><svg className="hero-hills" viewBox="0 0 1200 150" preserveAspectRatio="none" aria-hidden><path d="M0 60C200 6 420 52 640 34S1010 6 1200 40V150H0Z" fill="#9fc56a" /><path d="M0 92C230 44 480 104 720 74S1050 58 1200 84V150H0Z" fill="#3f9a5f" /><path d="M0 126C260 92 520 142 790 114S1080 106 1200 122V150H0Z" fill="#147a4c" /></svg>
+    <div className="hero-text"><h1>Bonjour {name}</h1><p>{new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Tunis' })}</p><div className="bubble"><strong>Dawra</strong><span>{say[1]}</span>{say[2].startsWith('#') ? <a className="btn primary" href={say[2]}>{say[3]}</a> : <Link className="btn primary" to={say[2]}>{say[3]}</Link>}</div></div><Dawra pose={say[0]} size={270} /></section>;
+}
+
+function Today() {
+  const me = useMe(); const q = useQuery({ queryKey: ['stats', 'today'], queryFn: () => get('/stats/today'), refetchInterval: 60_000 });
+  return <Query q={q}>{(t: any) => {
+    const tiles: [LucideIcon, number, string, string, string, boolean][] = [
+      [ClipboardList, t.to_assign.count, num(t.to_assign.count), 'Demandes sans agent', '/collectes', true], [Truck, t.upcoming.late, num(t.upcoming.late), 'Collectes en retard', '/collectes', true],
+      [Trash2, t.unbatched_kg, kg(t.unbatched_kg), 'Pesés, sans lot de compost', '/lots', false], [Layers, t.batches.late, num(t.batches.late), 'Lots après la fin prévue', '/lots', true]];
+    return <div className="stack"><Hero t={t} name={me.full_name.split(' ')[0]} />
+      <ul className="todo">{tiles.map(([I, n, v, l, to, urgent]) => <li key={l}><Link to={to} className={n ? (urgent ? 'due' : 'some') : ''}><span className="tile">{n ? <I size={21} aria-hidden /> : <Check size={21} aria-hidden />}</span><span><b>{v}</b>{l}</span></Link></li>)}</ul>
+      <div className="split even"><section className="panel" id="affecter"><header className="ph"><h2>Demandes à affecter</h2><Link to="/collectes">Toutes les demandes</Link></header>{t.to_assign.count ? <ul className="jobs">{t.to_assign.items.map((r: any) => <li key={r.id}><Avatar name={r.requester_name} big /><span className="grow"><b>{r.requester_name}</b><small>{r.address}</small><small>{kg(r.estimated_kg)} estimés, souhaitée le {date(r.preferred_date)}</small></span><Link className="btn plain" to={`/collectes/${r.id}`} aria-label={`Traiter la demande de ${r.requester_name}`}>Traiter</Link></li>)}</ul> : <Empty title="Aucune demande en attente">Les nouvelles demandes des producteurs apparaîtront ici.</Empty>}</section>
+        <section className="panel"><header className="ph"><h2>Prochaines collectes</h2></header>{t.upcoming.count ? <ul className="jobs">{t.upcoming.items.map((r: any) => <li key={r.id}><span className={`day ${r.late ? 'late' : ''}`}><b>{r.scheduled_on.slice(8)}</b>{new Date(r.scheduled_on + 'T12:00').toLocaleDateString('fr-FR', { month: 'short' })}</span><span className="grow"><Link to={`/collectes/${r.id}`}><b>{r.requester_name}</b></Link><small>{r.address}</small><small>{r.collector_name}, {kg(r.estimated_kg)} estimés</small></span><span className="end"><Status value={r.status} labels={COLLECTION} /><small className={r.late ? 'red' : ''}>{r.late ? 'En retard' : when(r.scheduled_on)}</small></span></li>)}</ul> : <Empty title="Aucune collecte planifiée">Affectez un agent à une demande pour planifier une collecte.</Empty>}</section></div>
+      <section className="ground"><header className="ph"><h2>Dans les bacs en ce moment</h2><Link to="/lots">Tous les lots</Link></header>{t.batches.count ? <ul>{t.batches.items.map((b: any) => { const total = b.started_on && b.expected_on ? days(b.started_on, b.expected_on) : 0; const done = total ? days(b.started_on, today()) : 0; return <li key={b.id}><Link to={`/lots/${b.id}`}><Dawra pose={STAGE[b.status]} size={104} /><span className="grow"><b>{b.reference}</b><span>{BATCH[b.status]}</span><small>{b.centre_name}</small><small>{kg(b.input_kg)} de déchets</small>{total > 0 && <><span className="time" aria-hidden><i style={{ width: `${Math.min(100, Math.max(2, (done / total) * 100))}%` }} /></span><small>{b.late ? `Fin prévue dépassée (${date(b.expected_on)})` : `Fin prévue le ${date(b.expected_on)}`}</small></>}</span></Link></li>; })}</ul> : <p>Aucun lot en cours. Créez un lot pour commencer un compostage.</p>}
+        <div className="centres">{t.centres.map((c: any) => <div key={c.id}><b>{c.name}</b>{c.status === 'MAINTENANCE' && <small>En maintenance</small>}<span>{kg(c.in_progress_kg)} en cours{c.capacity_kg ? ` sur ${kg(c.capacity_kg)} de capacité` : ''}</span>{c.capacity_kg > 0 && <span className="time" aria-hidden><i style={{ width: `${Math.min(100, (c.in_progress_kg / c.capacity_kg) * 100)}%` }} /></span>}<span>{c.stock_kg > 0 ? `${kg(c.stock_kg)} de compost à distribuer` : 'Aucun compost en stock'}</span></div>)}</div></section>
+    </div>; }}</Query>;
+}
+
 export default function Dashboard() {
   const f = useFilters(); const q = useQuery({ queryKey: ['stats', f.values], queryFn: () => get('/stats/dashboard' + qs(f.values)) });
   const cats = useQuery({ queryKey: ['categories'], queryFn: () => get<any[]>('/categories') }); const centres = useQuery({ queryKey: ['centres'], queryFn: () => get<any[]>('/centres') });
-  return <><PageHead title="Tableau de bord" sub="Suivi des déchets organiques, de la déclaration à la distribution du compost." />
+  return <><Today /><div className="results"><h2>Résultats</h2><p>De la déclaration à la distribution du compost, sur la période choisie.</p></div>
     <Filters f={f}><Period f={f} /><FilterDates f={f} /><FilterSelect f={f} k="category" label="Catégorie" options={(cats.data ?? []).map((c) => [c.id, c.label])} /><FilterSelect f={f} k="type" label="Type d'utilisateur" options={Object.entries(USER_TYPES).filter(([k]) => !['AGRICULTEUR', 'PROFESSIONNEL'].includes(k))} /><FilterSelect f={f} k="status" label="Statut de collecte" options={Object.entries(COLLECTION)} /><FilterSelect f={f} k="centre" label="Centre" options={(centres.data ?? []).map((c) => [c.id, c.name])} /></Filters>
     <Query q={q}>{(d: any) => { 
       const layers: [string, string, number][] = [['Déclaré', 'Estimation des producteurs', d.declared_kg], ['Collecté', 'Pesé et confirmé', d.collected_kg], ['Traité', 'Entré en compostage', d.processed_kg], ['Compost produit', 'Saisi par le centre', d.produced_kg], ['Compost distribué', 'Remis aux bénéficiaires', d.distributed_kg]];
-      const todo = d.requests_by_status.filter((r: any) => ['EN_ATTENTE', 'ACCEPTEE'].includes(r.status)).reduce((n: number, r: any) => n + r.n, 0);
       const partial = f.values.category || f.values.type || f.values.status;
       return <div className="stack">
-        <section className="hello"><Dawra pose={todo ? 'sourire' : 'saut'} size={150} /><div><strong>Dawra</strong><p>{todo ? <>{plural(todo, 'demande attend', 'demandes attendent')} un agent de collecte. <Link to="/collectes">Voir les demandes</Link></> : 'Toutes les demandes ont un agent. Beau travail !'}</p></div></section>
         <section className="strata"><div className="intro"><h2>De la déclaration à la terre</h2><p>Chaque quantité est mesurée séparément : une quantité déclarée n'est pas une quantité collectée.{partial && ' Le compost produit et distribué dépend seulement de la période et du centre, car un lot mélange plusieurs apports.'}</p></div>
           <Flow stages={layers.map(([label, source, value]) => ({ label, source, value, text: kg(value) }))} /></section>
         <section className="figures"><div><span>Utilisateurs inscrits</span><b>{num(d.users.total)}</b><small>{plural(d.users.active, 'compte actif', 'comptes actifs')}</small><span className="tile"><UsersIcon size={21} /></span></div><div><span>Déclarations</span><b>{num(d.declarations)}</b><small>hors annulées et rejetées</small><span className="tile"><ClipboardList size={21} /></span></div><div><span>Demandes réalisées</span><b>{pct(d.completion_rate)}</b><small>{num(d.completed)} sur {num(d.requests)}</small><Ring value={d.completion_rate} text="" /></div><div><span>Lots de compost</span><b>{num(d.batches)}</b><small>rendement moyen {pct(d.average_yield)}</small><span className="tile"><Layers size={21} /></span></div></section>

@@ -55,6 +55,6 @@ e2e/       scénario complet
 | Lots | `GET`, `POST /batches` ; `GET /batches/available-inputs` ; `POST …/inputs`, `…/monitoring`, `…/complete`, `…/archive` |
 | Distribution | `GET`, `POST /distributions` ; `GET /distributions/available`, `/mine` ; `/beneficiaries` |
 | Administration | `/users`, `/organizations`, `/centres`, `/categories`, `/articles`, `/notifications`, `/logs` |
-| Statistiques | `GET /stats/dashboard`, `/objectives`, `/odd`, `/me` ; `GET /reports/:rapport?format=json,csv,pdf` |
+| Statistiques | `GET /stats/today`, `/dashboard`, `/objectives`, `/odd`, `/me` ; `GET /reports/:rapport?format=json,csv,pdf` |
 
 Toutes les routes commencent par `/api`. Une erreur a toujours la forme `{ code, message, fields }`.
