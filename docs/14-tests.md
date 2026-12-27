@@ -17,7 +17,7 @@ L'émulateur de GitHub Actions s'arrête parfois tout seul, le plus souvent apr�
 ## Non exécuté
 
 - **Essai sur un vrai téléphone**, en particulier l'appareil photo et la galerie, qui ne font pas partie de l'essai automatique.
-- **Construction de l'image Docker, déploiement et envoi réel d'un e-mail.**
+- **Envoi réel d'un e-mail.** L'image Docker est construite et déployée sur Render.
 
 ## Couverture demandée par le cahier des charges
 

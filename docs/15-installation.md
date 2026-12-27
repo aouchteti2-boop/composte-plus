@@ -45,11 +45,23 @@ Pour repartir d'une démonstration neuve : `npm run seed -- --reset --force`. **
 2. Sur l'écran de connexion, touchez **Version de développement**.
 3. Saisissez l'adresse de l'ordinateur, par exemple `http://192.168.1.20:4000/api/`.
 
+## Serveur en ligne actuel
+
+| Élément | Hébergement |
+|---|---|
+| Site et API | Render, service `composte-plus` (Francfort, offre gratuite) : <https://composte-plus.onrender.com> |
+| Base PostgreSQL | Neon, projet `composte-plus` (Francfort, offre gratuite) |
+| APK | Releases GitHub, relié à ce serveur |
+
+Chaque envoi sur la branche `main` met le site à jour. Sur l'offre gratuite, le serveur s'endort après 15 minutes sans visite : la première page met alors jusqu'à une minute à s'ouvrir. Ouvrez le site quelques minutes avant une présentation.
+
+Avec `ALLOW_DEMO_DATA=true`, une base vide reçoit les données de démonstration au premier démarrage. `DEMO_PASSWORD` est alors obligatoire, et le mot de passe public du README-DEV est refusé.
+
 ## Mise en production
 
 1. Créez une base PostgreSQL hébergée (Neon, par exemple) et copiez son adresse de connexion.
 2. Sur Render, créez un **Blueprint** à partir du dépôt : `render.yaml` décrit le service.
-3. Renseignez `DATABASE_URL`, `SMTP_URL` et `MAIL_FROM`. Les tables se créent au premier démarrage.
+3. Avec Neon, prenez l'adresse directe, sans `-pooler`. Renseignez `DATABASE_URL`, `DEMO_PASSWORD`, `SMTP_URL` et `MAIL_FROM`. Les tables se créent au premier démarrage.
 4. Créez le premier administrateur depuis votre ordinateur :
 
 ```bash

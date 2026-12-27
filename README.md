@@ -2,6 +2,8 @@
 
 Plateforme de gestion des déchets organiques et de suivi du compostage. Projet de fin d'études, Licence en Développement des Systèmes d'Information.
 
+**En ligne :** <https://composte-plus.onrender.com> (démonstration, données fictives)
+
 | Dossier | Contenu |
 |---|---|
 | `backend/` | API REST Express et PostgreSQL |

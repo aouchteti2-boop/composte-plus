@@ -25,7 +25,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Compiler l'APK
         working-directory: android
-        env: { API_URL: "${{ vars.API_URL || 'http://10.0.2.2:4000/api/' }}" }
+        env: { API_URL: 'http://10.0.2.2:4000/api/' }
         run: chmod +x gradlew && ./gradlew assembleDebug "-PAPI_URL=$API_URL" --stacktrace
       - name: Démarrer l'API avec les données de démonstration
         working-directory: backend
@@ -74,9 +74,12 @@ jobs:
           cd android/essai/captures && cp /tmp/api.log api.txt || true
           git init -q -b captures && git add -A && git -c user.name=ci -c user.email=ci@example.com commit -qm "Captures de l'essai Android"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" captures
+      - name: Compiler l'APK relié au serveur en ligne
+        working-directory: android
+        run: ./gradlew assembleDebug "-PAPI_URL=${{ vars.API_URL_PUBLIQUE || 'https://composte-plus.onrender.com/api/' }}" --stacktrace
       - name: Publier l'APK
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk composte-plus.apk
           gh release delete essai --cleanup-tag -y || true
-          gh release create essai composte-plus.apk --prerelease --target "$GITHUB_SHA" --title "COMPOSTE PLUS pour Android (version d'essai)" --notes "APK de développement, essayé automatiquement sur un émulateur Android 13."
+          gh release create essai composte-plus.apk --prerelease --target "$GITHUB_SHA" --title "COMPOSTE PLUS pour Android (version d'essai)" --notes "APK relié à https://composte-plus.onrender.com. Le même code a été essayé automatiquement sur un émulateur Android 13."

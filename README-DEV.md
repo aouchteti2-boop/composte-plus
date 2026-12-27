@@ -2,7 +2,7 @@
 
 **Développement uniquement.** Ces comptes et leurs données sont fictifs. Le script refuse de les créer en production, sauf avec `ALLOW_DEMO_DATA=true`.
 
-Mot de passe commun : `Demo2026!`
+Mot de passe commun, en local seulement : `Demo2026!`. Le site en ligne utilise un autre mot de passe, gardé dans la variable `DEMO_PASSWORD` de Render.
 
 | Rôle | Adresse | Application |
 |---|---|---|

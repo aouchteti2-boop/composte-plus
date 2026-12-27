@@ -12,7 +12,7 @@
 
 1. **Essayer l'APK sur un téléphone**, surtout l'ajout de photo. Il est déjà compilé et essayé sur un émulateur.
 2. Compléter l'[analyse de l'existant](06-analyse-existant.md) avec vos observations.
-3. Déployer le serveur, ou prévoir un ordinateur sur le même Wi-Fi que le téléphone.
+3. Ouvrir <https://composte-plus.onrender.com> quelques minutes avant la présentation, pour réveiller le serveur.
 4. Configurer un serveur SMTP pour envoyer les codes de récupération.
 
 ## Limites connues
