@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -67,6 +68,7 @@ private fun LoginScreen(vm: AppViewModel, email: String, onEmail: (String) -> Un
     Column(Modifier.fillMaxSize().background(Color.White).imePadding().verticalScroll(rememberScrollState())) {
       Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))) {
         Image(painterResource(R.drawable.soil), null, Modifier.fillMaxWidth(), contentScale = ContentScale.Crop, alignment = BiasAlignment(0f, -0.62f))
+        Dawra("salut", 250, Modifier.align(Alignment.BottomCenter))
       }
       Column(Modifier.navigationBarsPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("COMPOSTE PLUS", style = MaterialTheme.typography.headlineMedium, color = Nuit)

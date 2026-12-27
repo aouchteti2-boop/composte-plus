@@ -115,3 +115,13 @@ details.data { margin-top: 14px; } details.data summary { cursor: pointer; color
   .steps { display: grid; gap: 14px; } .steps li { text-align: left; padding: 5px 0 5px 48px; min-height: 34px; } .steps li::after { left: 0; } .steps li::before { left: 15px; top: -18px; width: 4px; height: 22px; } .filter { flex: 1 1 130px; } .filter select, .filter input { max-width: none; width: 100%; } .segments { width: 100%; } .segments button { flex: 1; padding-inline: 6px; } .odd .n { font-size: 4.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: 3s !important; transition: none !important; } dialog[open], .toast { animation: none; } }
+
+/* Dawra, la mascotte */
+.dawra { display: inline-block; cursor: pointer; user-select: none; animation: flotter 5.2s ease-in-out infinite; } .dawra > span { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 92%; } .dawra img { display: block; width: 100%; height: 100%; } .dawra .blink { position: absolute; inset: 0; animation: cligner 5s steps(1) infinite; } .dawra .hop { animation: sauter .7s; }
+@keyframes flotter { 50% { transform: translateY(-6px); } } @keyframes cligner { 0%, 100% { opacity: 0; } 94% { opacity: 1; } 97% { opacity: 0; } }
+@keyframes sauter { 0% { transform: none; } 25% { transform: translateY(-16%) rotate(-5deg); } 50% { transform: translateY(-20%) rotate(4deg); } 82% { transform: none; } 90% { transform: scale(1.08, .91); } 100% { transform: none; } }
+.empty .dawra { margin: -8px auto 6px; display: block; } .toast { display: flex; align-items: center; gap: 12px; } .toast img { margin: -12px 0 -8px -10px; }
+.scene .dawra { position: absolute; left: 50%; bottom: 4%; margin-left: calc(min(520px, 92%) / -2); width: min(520px, 92%) !important; height: auto !important; aspect-ratio: 1; }
+.hello { display: flex; align-items: center; gap: 6px; background: #f5fadc; border-radius: 26px; padding: 4px 26px 4px 14px; } .hello > div { background: #fff; border-radius: 20px 20px 20px 5px; padding: 15px 20px; } .hello strong { color: var(--feuille); font-size: .92rem; }
+@media (max-width: 820px) { .hello { padding: 6px 12px 6px 4px; } .hello .dawra { width: 112px !important; height: 112px !important; flex: none; } .hello > div { padding: 12px 14px; } .scene .dawra { width: 230px !important; bottom: -6px; left: auto; right: 0; margin: 0; } .scene p { max-width: 9ch; } }
+@media (prefers-reduced-motion: reduce) { .dawra, .dawra .hop { animation: none; } .dawra .blink { display: none; } }

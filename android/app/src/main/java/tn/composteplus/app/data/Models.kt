@@ -121,6 +121,22 @@ data class ReceivedCompost(
     @SerializedName("distributed_on") val distributedOn: String,
 )
 
+data class DawraStep(val key: String, val done: Boolean)
+/** État de la mascotte. stage : 1 endormie, 2 éveillée, 3 en germe, 4 en fleur. */
+data class DawraState(
+    val stage: Int,
+    val declarations: Int,
+    @SerializedName("collected_kg") val collectedKg: Double,
+    @SerializedName("month_kg") val monthKg: Double,
+    @SerializedName("goal_kg") val goalKg: Double,
+    val streak: Int,
+    val steps: List<DawraStep>,
+    val onboarded: Boolean,
+    val badges: List<String>,
+    @SerializedName("new_badges") val newBadges: List<String>,
+)
+data class GoalBody(@SerializedName("monthly_kg") val monthlyKg: Double)
+
 // ---------- Corps des requêtes ----------
 data class LoginBody(val email: String, val password: String)
 data class RegisterBody(

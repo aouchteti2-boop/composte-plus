@@ -45,6 +45,7 @@ fun App(vm: AppViewModel = viewModel()) {
     LaunchedEffect(vm.message) {
         vm.message?.let { snackbar.showSnackbar(it); vm.message = null }
     }
+    vm.party?.let { DawraParty(it) { vm.party = null } }
     when (val state = vm.state) {
         SessionState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         is SessionState.Failed -> Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) { ErrorState(state.message) { vm.restore() } }

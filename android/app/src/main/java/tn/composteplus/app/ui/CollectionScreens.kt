@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import tn.composteplus.app.AppViewModel
+import tn.composteplus.app.Party
 import tn.composteplus.app.data.COLLECTION_STATUS
 import tn.composteplus.app.data.CollectionBody
 import tn.composteplus.app.data.CollectionRequest
@@ -150,7 +151,7 @@ private fun CollectionForm(vm: AppViewModel, user: User, available: List<Declara
         Input(notes, { notes = it }, "Informations pour l'agent (facultatif)", state.fields["notes"], lines = 2)
         if (state.fields.isEmpty()) ErrorText(state.error)
         PrimaryButton(if (selected.isEmpty()) "Sélectionnez une déclaration" else "Demander la collecte de ${formatKg(selected.sumOf { it.estimatedKg })}", state.busy, selected.isNotEmpty() && address.isNotBlank()) {
-            submit { val c = vm.api.createCollection(CollectionBody(selected.map { it.id }, address.trim(), date, notes.trim())); vm.changed("Demande de collecte envoyée."); onSaved(c.id) }
+            submit { val c = vm.api.createCollection(CollectionBody(selected.map { it.id }, address.trim(), date, notes.trim())); vm.changed(); vm.party = Party("salut", "Demande envoyée", "Vous serez averti dès que la date de collecte sera fixée."); onSaved(c.id) }
         }
     }
 }

@@ -45,6 +45,7 @@ import tn.composteplus.app.data.Article
 import tn.composteplus.app.data.COLLECTION_STATUS
 import tn.composteplus.app.data.CollectionRequest
 import tn.composteplus.app.data.CompostStock
+import tn.composteplus.app.data.DawraState
 import tn.composteplus.app.data.Contribution
 import tn.composteplus.app.data.ReceivedCompost
 import tn.composteplus.app.data.USER_TYPES
@@ -54,7 +55,7 @@ import tn.composteplus.app.data.formatKg
 import tn.composteplus.app.data.plural
 import tn.composteplus.app.data.reference
 
-private class HomeData(val contribution: Contribution, val open: List<CollectionRequest>, val articles: List<Article>)
+private class HomeData(val dawra: DawraState, val contribution: Contribution, val open: List<CollectionRequest>, val articles: List<Article>)
 
 @Composable
 fun Bell(vm: AppViewModel, tint: Color = Encre, go: (String) -> Unit) {
@@ -116,7 +117,7 @@ private fun QuickAction(icon: Int, label: String, background: Color, tint: Color
 
 @Composable
 fun HomeScreen(vm: AppViewModel, user: User, go: (String) -> Unit) {
-    val resource = rememberResource(vm.revision) { HomeData(vm.api.contribution(), vm.api.collections(1, true, 3).items, vm.api.articles()) }
+    val resource = rememberResource(vm.revision) { HomeData(vm.api.dawra(), vm.api.contribution(), vm.api.collections(1, true, 3).items, vm.api.articles()) }
     HeroPage {
         Hero(vm, user, go) {
             val d = resource.data
@@ -130,6 +131,7 @@ fun HomeScreen(vm: AppViewModel, user: User, go: (String) -> Unit) {
             }
             ResourceView(resource) { d ->
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    DawraCard(vm, d.dawra, go)
                     Section("Vos collectes en cours", "Tout voir") { go("collectes") }
                     if (d.open.isEmpty()) Panel(onClick = { go("nouvelle-declaration") }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

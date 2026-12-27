@@ -172,9 +172,9 @@ fun Fact(label: String, value: String) {
 }
 
 @Composable
-fun EmptyState(title: String, text: String, action: String? = null, onAction: () -> Unit = {}) {
+fun EmptyState(title: String, text: String, action: String? = null, pose: String = "seau", onAction: () -> Unit = {}) {
     Column(Modifier.fillMaxWidth().padding(vertical = 36.dp, horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        IconTile(R.drawable.ic_sprout, Color(0xFFE7F1C0), Color(0xFF4D5F0C), 58)
+        Dawra(pose, 150)
         Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         Text(text, color = Gris, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         if (action != null) Button(onClick = onAction, modifier = Modifier.padding(top = 8.dp)) { Text(action) }
@@ -182,7 +182,7 @@ fun EmptyState(title: String, text: String, action: String? = null, onAction: ()
 }
 
 @Composable
-fun ErrorState(text: String, retry: () -> Unit) = EmptyState("Chargement impossible", text, "Réessayer", retry)
+fun ErrorState(text: String, retry: () -> Unit) = EmptyState("Chargement impossible", text, "Réessayer", "dodo", retry)
 
 @Composable
 fun ErrorText(text: String?) {

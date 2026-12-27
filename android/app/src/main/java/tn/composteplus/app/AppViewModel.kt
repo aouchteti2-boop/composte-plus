@@ -13,6 +13,8 @@ import tn.composteplus.app.data.AuthResponse
 import tn.composteplus.app.data.User
 import tn.composteplus.app.data.apiCall
 
+class Party(val pose: String, val title: String, val text: String)
+
 sealed interface SessionState {
     data object Loading : SessionState
     data class Failed(val message: String) : SessionState
@@ -33,6 +35,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     var revision by mutableIntStateOf(0)
         private set
     var message by mutableStateOf<String?>(null)
+    /** Fête affichée par Dawra par-dessus l'écran en cours. */
+    var party by mutableStateOf<Party?>(null)
 
     init {
         restore()

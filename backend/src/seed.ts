@@ -154,6 +154,8 @@ async function seed(db: Db) {
   await declare(cit1, CAFE, 2, -1, 'Marc de café');
   await declare(resto, PREP, 30, -8, 'Restes de repas avec viande', 'REJETEE', 'La viande n’est pas acceptée au compostage.');
 
+  for (const n of [0, 1, 2, 3, 6, 7]) await db.query('INSERT INTO companion_days VALUES ($1, $2)', [cit1, day(-n)]);
+
   // --- Contenu éducatif ---
   const ids: number[] = [];
   for (const [section, title, summary, content] of ARTICLES)

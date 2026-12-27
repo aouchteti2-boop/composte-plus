@@ -48,6 +48,9 @@ interface ComposteApi {
     @POST("collections/{id}/cancel") suspend fun cancelCollection(@Path("id") id: Int, @Body body: ReasonBody = ReasonBody()): CollectionRequest
 
     @GET("stats/me") suspend fun contribution(): Contribution
+    @POST("dawra") suspend fun dawra(): DawraState
+    @POST("dawra/seen") suspend fun dawraSeen(): Response<Unit>
+    @PUT("dawra/goal") suspend fun dawraGoal(@Body body: GoalBody): Response<Unit>
     @GET("articles") suspend fun articles(): List<Article>
     @GET("articles/{id}") suspend fun article(@Path("id") id: Int): Article
     @GET("notifications") suspend fun notifications(@Query("page") page: Int, @Query("size") size: Int = 30): NotificationPage

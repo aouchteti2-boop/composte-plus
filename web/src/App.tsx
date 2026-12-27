@@ -59,10 +59,10 @@ function Shell({ me, logout }: { me: Me; logout: () => void }) {
   const items = NAV.filter((n) => n.perm.some((p) => me.permissions.includes(p)));
   const allowed = (...p: string[]) => p.some((x) => me.permissions.includes(x));
   // Les producteurs et bénéficiaires utilisent l'application Android.
-  if (!items.length) return <div className="login"><div className="box"><Empty title="Votre espace est sur l'application Android">Ce site est réservé aux équipes de COMPOSTE PLUS. Connectez-vous à l'application mobile avec le même compte.</Empty><Button kind="plain" onClick={logout}>Se déconnecter</Button></div></div>;
+  if (!items.length) return <div className="login"><div className="box"><Empty title="Votre espace est sur l'application Android" pose="salut">Ce site est réservé aux équipes de COMPOSTE PLUS. Connectez-vous à l'application mobile avec le même compte.</Empty><Button kind="plain" onClick={logout}>Se déconnecter</Button></div></div>;
   const R = (path: string, perm: string[], el: React.ReactNode) => allowed(...perm) ? <Route path={path} element={el} /> : null;
   return <div className="shell">
-    <aside className={`side ${open ? 'open' : ''}`} id="menu"><NavLink className="brand" to="/"><img src="/logo.svg" alt="" />COMPOSTE PLUS</NavLink>
+    <aside className={`side ${open ? 'open' : ''}`} id="menu"><NavLink className="brand" to="/"><img src="/logo.png" alt="" />COMPOSTE PLUS</NavLink>
       {items.map((n, i) => <div key={n.to}>{n.group && n.group !== items[i - 1]?.group && <div className="group">{n.group}</div>}<NavLink className="nav" to={n.to}><n.icon size={19} aria-hidden />{n.label}</NavLink></div>)}<div className="group">Compte</div><NavLink className="nav" to="/parametres"><Settings size={19} aria-hidden />Paramètres</NavLink><div className="layers" aria-hidden><svg viewBox="0 0 268 74" preserveAspectRatio="none"><path d="M0 14C50 4 90 24 140 13S230 6 268 15V74H0Z" fill="#147a4c" /><path d="M0 32C50 23 100 42 150 31S230 27 268 34V74H0Z" fill="#a58545" /><path d="M0 48C60 40 100 57 150 47S230 44 268 51V74H0Z" fill="#7d5330" /><path d="M0 62C60 56 110 69 160 61S230 59 268 64V74H0Z" fill="#54341b" /></svg></div></aside>
     {open && <div className="veil" onClick={() => setOpen(false)} />}
     <div className="main">{meta.data?.demo && <div className="demo">Base de démonstration : les comptes et les opérations affichés sont fictifs.</div>}
@@ -77,6 +77,6 @@ function Shell({ me, logout }: { me: Me; logout: () => void }) {
         {R('/centres', ['centres.manage'], <Centres />)}{R('/acteurs', ['actors.manage'], <Actors />)}{R('/utilisateurs', ['users.manage'], <Users />)}
         {R('/statistiques', ['stats.view'], <Reports />)}{R('/odd', ['stats.view'], <Odd />)}{R('/contenu', ['content.manage'], <Articles />)}{R('/journal', ['logs.view'], <Journal />)}
         <Route path="/notifications" element={<Notifications />} /><Route path="/parametres" element={<Parametres />} />
-        <Route path="*" element={<Empty title="Page introuvable">Cette page n'existe pas ou ne vous est pas accessible. Utilisez le menu pour continuer.</Empty>} />
+        <Route path="*" element={<Empty title="Page introuvable" pose="dodo">Cette page n'existe pas ou ne vous est pas accessible. Utilisez le menu pour continuer.</Empty>} />
       </Routes></Suspense></main></div></div>;
 }

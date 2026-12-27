@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Search, SlidersHorizontal, Sprout, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Children, isValidElement, createContext, useCallback, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, ApiError } from './api';
+import { Dawra } from './art';
 import { num } from './format';
 
 // ---------- Messages de confirmation ----------
@@ -12,7 +13,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [t, setT] = useState<{ m: string; bad?: boolean; k: number } | null>(null);
   const show = useCallback((m: string, bad?: boolean) => setT({ m, bad, k: Date.now() }), []);
   useEffect(() => { if (!t) return; const h = setTimeout(() => setT(null), t.bad ? 7000 : 4000); return () => clearTimeout(h); }, [t]);
-  return <ToastCtx.Provider value={show}>{children}<div className="toasts" role="status" aria-live="polite">{t && <div key={t.k} className={`toast ${t.bad ? 'bad' : ''}`}>{t.m}</div>}</div></ToastCtx.Provider>;
+  return <ToastCtx.Provider value={show}>{children}<div className="toasts" role="status" aria-live="polite">{t && <div key={t.k} className={`toast ${t.bad ? 'bad' : ''}`}>{!t.bad && <img src="/dawra/saut.webp" alt="" width={54} height={54} />}{t.m}</div>}</div></ToastCtx.Provider>;
 }
 
 /** Action serveur : message, erreurs par champ et rafraîchissement des données affichées. */
@@ -38,7 +39,7 @@ export const Active = ({ on }: { on: boolean }) => <Status value={on ? 'oui' : '
 
 export const Loading = () => <div className="loading" role="status"><span /><span /><span style={{ width: '70%' }} /><span style={{ width: '45%' }} /><div className="sr">Chargement…</div></div>;
 export const ErrorBox = ({ error, retry }: { error: Error; retry?: () => void }) => <div className="notice bad" role="alert"><span>{error.message}</span>{retry && <Button kind="plain" onClick={retry}>Réessayer</Button>}</div>;
-export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="empty"><Sprout size={34} aria-hidden /><strong>{title}</strong>{children && <p>{children}</p>}</div>;
+export const Empty = ({ title, children, pose = 'seau' }: { title: string; children?: ReactNode; pose?: 'dodo' | 'seau' | 'salut' }) => <div className="empty"><Dawra pose={pose} size={132} /><strong>{title}</strong>{children && <p>{children}</p>}</div>;
 export function PageHead({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) {
   useEffect(() => { document.title = `${title} | COMPOSTE PLUS`; }, [title]);
   return <header className="page-head"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{children && <div className="actions">{children}</div>}</header>;

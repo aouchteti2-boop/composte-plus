@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Link } from 'react-router-dom';
 import { ClipboardList, Layers, Users as UsersIcon } from 'lucide-react';
-import { Avatar, Category, Flow, Ring } from '../art';
+import { Avatar, Category, Dawra, Flow, Ring } from '../art';
 import { get, qs } from '../api';
 import { action, COLLECTION, dateTime, kg, month, num, pct, plural, USER_TYPES } from '../format';
 import { Empty, FilterDates, Filters, FilterSelect, PageHead, Period, Query, Status, useFilters } from '../ui';
@@ -17,8 +17,10 @@ export default function Dashboard() {
     <Filters f={f}><Period f={f} /><FilterDates f={f} /><FilterSelect f={f} k="category" label="Catégorie" options={(cats.data ?? []).map((c) => [c.id, c.label])} /><FilterSelect f={f} k="type" label="Type d'utilisateur" options={Object.entries(USER_TYPES).filter(([k]) => !['AGRICULTEUR', 'PROFESSIONNEL'].includes(k))} /><FilterSelect f={f} k="status" label="Statut de collecte" options={Object.entries(COLLECTION)} /><FilterSelect f={f} k="centre" label="Centre" options={(centres.data ?? []).map((c) => [c.id, c.name])} /></Filters>
     <Query q={q}>{(d: any) => { 
       const layers: [string, string, number][] = [['Déclaré', 'Estimation des producteurs', d.declared_kg], ['Collecté', 'Pesé et confirmé', d.collected_kg], ['Traité', 'Entré en compostage', d.processed_kg], ['Compost produit', 'Saisi par le centre', d.produced_kg], ['Compost distribué', 'Remis aux bénéficiaires', d.distributed_kg]];
+      const todo = d.requests_by_status.filter((r: any) => ['EN_ATTENTE', 'ACCEPTEE'].includes(r.status)).reduce((n: number, r: any) => n + r.n, 0);
       const partial = f.values.category || f.values.type || f.values.status;
       return <div className="stack">
+        <section className="hello"><Dawra pose={todo ? 'sourire' : 'saut'} size={150} /><div><strong>Dawra</strong><p>{todo ? <>{plural(todo, 'demande attend', 'demandes attendent')} un agent de collecte. <Link to="/collectes">Voir les demandes</Link></> : 'Toutes les demandes ont un agent. Beau travail !'}</p></div></section>
         <section className="strata"><div className="intro"><h2>De la déclaration à la terre</h2><p>Chaque quantité est mesurée séparément : une quantité déclarée n'est pas une quantité collectée.{partial && ' Le compost produit et distribué dépend seulement de la période et du centre, car un lot mélange plusieurs apports.'}</p></div>
           <Flow stages={layers.map(([label, source, value]) => ({ label, source, value, text: kg(value) }))} /></section>
         <section className="figures"><div><span>Utilisateurs inscrits</span><b>{num(d.users.total)}</b><small>{plural(d.users.active, 'compte actif', 'comptes actifs')}</small><span className="tile"><UsersIcon size={21} /></span></div><div><span>Déclarations</span><b>{num(d.declarations)}</b><small>hors annulées et rejetées</small><span className="tile"><ClipboardList size={21} /></span></div><div><span>Demandes réalisées</span><b>{pct(d.completion_rate)}</b><small>{num(d.completed)} sur {num(d.requests)}</small><Ring value={d.completion_rate} text="" /></div><div><span>Lots de compost</span><b>{num(d.batches)}</b><small>rendement moyen {pct(d.average_yield)}</small><span className="tile"><Layers size={21} /></span></div></section>

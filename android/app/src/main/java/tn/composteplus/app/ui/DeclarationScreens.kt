@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import tn.composteplus.app.AppViewModel
+import tn.composteplus.app.Party
 import tn.composteplus.app.data.ApiException
 import tn.composteplus.app.data.Category
 import tn.composteplus.app.data.DECLARATION_STATUS
@@ -216,7 +217,7 @@ private fun DeclarationForm(vm: AppViewModel, user: User, initial: Declaration?,
                         throw ApiException("Déclaration enregistrée, mais la photo n'a pas été envoyée. ${e.message}", e.status)
                     }
                 }
-                vm.changed(if (initial == null) "Déclaration enregistrée." else "Déclaration modifiée.")
+                if (initial == null) { vm.changed(); vm.party = Party("seau", "Déclaration enregistrée", "Demandez maintenant sa collecte : l'agent pèsera vos déchets sur place.") } else vm.changed("Déclaration modifiée.")
                 onSaved(saved.id)
             }
         }

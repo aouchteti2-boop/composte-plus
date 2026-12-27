@@ -9,13 +9,6 @@
     <path android:pathData="M0 600C120 580 290 625 430 600S690 590 800 615V900H0Z" android:fillColor="#7d5330" />
     <path android:pathData="M0 720C160 700 300 745 450 715S700 710 800 735V900H0Z" android:fillColor="#54341b" />
     <path android:pathData="M0 830C150 812 320 850 470 828S700 822 800 842V900H0Z" android:fillColor="#33200f" />
-    <path android:pathData="M400 440C398 520 410 600 396 700S404 790 398 815" android:strokeColor="#f1e3c2" android:strokeWidth="7" android:strokeLineCap="round" android:strokeAlpha=".75" />
-    <path android:pathData="M401 510C360 540 330 545 296 590M402 560C450 590 470 600 512 655M399 640C360 670 340 690 318 742M400 690C430 720 452 730 470 775" android:strokeColor="#f1e3c2" android:strokeWidth="4" android:strokeLineCap="round" android:strokeAlpha=".75" />
-    <path android:pathData="M330 556C312 552 296 556 276 566M480 612C500 606 520 612 540 610M345 686C330 682 312 688 300 696" android:strokeColor="#f1e3c2" android:strokeWidth="2.500" android:strokeLineCap="round" android:strokeAlpha=".75" />
-    <path android:pathData="M400 442C398 380 402 320 396 250" android:strokeColor="#0e4a30" android:strokeWidth="10" android:strokeLineCap="round" android:strokeAlpha="1" />
-    <path android:pathData="M397 300C330 300 270 262 252 190C330 186 390 226 397 300Z" android:fillColor="#147a4c" />
-    <path android:pathData="M398 262C404 180 462 130 548 128C550 206 486 262 398 262Z" android:fillColor="#0e4a30" />
-    <path android:pathData="M398 262C440 220 484 176 548 128M397 300C350 262 304 226 252 190" android:strokeColor="#d4e86b" android:strokeWidth="3" android:strokeLineCap="round" android:strokeAlpha=".7" />
     <path android:pathData="M129,545a21,21 0 1,0 42,0a21,21 0 1,0 -42,0z" android:fillColor="#e2574c" />
     <path android:pathData="M150 525q3-12 13-14" android:strokeColor="#3b2413" android:strokeWidth="4" android:strokeLineCap="round" android:strokeAlpha="1" />
     <path android:pathData="M620 530q34-26 60 4q-30 12-60-4Z" android:fillColor="#e8a33a" />
