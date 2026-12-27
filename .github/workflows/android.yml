@@ -35,9 +35,11 @@ jobs:
       - name: Activer l'accélération de l'émulateur
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Essayer l'application
+        id: essai1
+        continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 33
           arch: x86_64
           target: google_apis
           profile: pixel_6
@@ -46,7 +48,26 @@ jobs:
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           working-directory: android/essai
-          script: adb install -r ../app/build/outputs/apk/debug/app-debug.apk && python3 essai.py
+          script: bash lancer.sh
+      - name: Distinguer un arrêt de l'émulateur d'un échec de l'application
+        id: perdu
+        if: steps.essai1.outcome == 'failure'
+        run: |
+          if [ -f /tmp/emulateur-perdu ]; then echo "oui=true" >> "$GITHUB_OUTPUT"; (cd backend && npm run seed -- --reset --force); else echo "Échec de l'application"; exit 1; fi
+      - name: Recommencer si l'émulateur s'est arrêté
+        if: steps.essai1.outcome == 'failure' && steps.perdu.outputs.oui == 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          cores: 4
+          ram-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          working-directory: android/essai
+          script: bash lancer.sh
       - name: Conserver les captures
         if: always()
         run: |
@@ -58,4 +79,4 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk composte-plus.apk
           gh release delete essai --cleanup-tag -y || true
-          gh release create essai composte-plus.apk --prerelease --target "$GITHUB_SHA" --title "COMPOSTE PLUS pour Android (version d'essai)" --notes "APK de développement, essayé automatiquement sur un émulateur Android 14."
+          gh release create essai composte-plus.apk --prerelease --target "$GITHUB_SHA" --title "COMPOSTE PLUS pour Android (version d'essai)" --notes "APK de développement, essayé automatiquement sur un émulateur Android 13."

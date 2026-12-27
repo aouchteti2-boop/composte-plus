@@ -27,7 +27,6 @@ def tap(text, exact=False, scroll=True, last=False, tries=10):
         if scroll and i >= 2: swipe(i < 7)
         time.sleep(1)
     shot('echec'); print([norm(n.get('text')) for n in nodes() if n.get('text')]); sys.exit(f'Introuvable : {text}')
-# Ne pas tirer au-delà du haut d'une page : l'effet d'étirement fige l'émulateur en rendu logiciel.
 def swipe(up=True): adb('shell', 'input', 'swipe', '540', '1500' if up else '900', '540', '700' if up else '1500', '700'); time.sleep(.9)
 def wait(text, seconds=30):
     for _ in range(seconds):
@@ -35,6 +34,14 @@ def wait(text, seconds=30):
         time.sleep(1)
     shot('echec'); print([norm(n.get('text')) for n in nodes() if n.get('text')]); sys.exit(f'Absent : {text}')
 def type_(text): adb('shell', f"input text '{text}'"); time.sleep(.8)
+def email(text):
+    # L'émulateur perd parfois des caractères : on relit le champ et on ressaisit si besoin.
+    tap('Adresse e-mail')
+    for _ in range(4):
+        type_(text)
+        if find(text, exact=True) is not None: return hide()
+        adb('shell', 'input', 'keyevent', 'KEYCODE_MOVE_END'); adb('shell', 'input', 'keyevent', *['67'] * 60)
+    sys.exit('Saisie impossible')
 def back(): adb('shell', 'input', 'keyevent', '4'); time.sleep(1.2)
 def hide():
     if 'mInputShown=true' in adb('shell', 'dumpsys', 'input_method'): back()
@@ -46,7 +53,7 @@ token = api('/auth/login', body={'email': 'citoyen@demo.composteplus.test', 'pas
 before = api('/declarations', token)['total']
 adb('shell', 'am', 'start', '-W', '-n', 'tn.composteplus.app.debug/tn.composteplus.app.MainActivity')
 wait('Se connecter', 60); shot('01-connexion')
-tap('Adresse e-mail'); type_('citoyen@demo.composteplus.test'); hide(); tap('Mot de passe', exact=True); type_('Demo2026!'); hide(); tap('Se connecter', exact=True)
+email('citoyen@demo.composteplus.test'); tap('Mot de passe', exact=True); type_('Demo2026!'); hide(); tap('Se connecter', exact=True)
 wait('Continuer'); shot('02a-dawra-badge'); tap('Continuer', exact=True); wait('Bonjour Amira'); shot('02-accueil'); swipe(); swipe(); shot('03-accueil-suite'); swipe(False)
 tap('Déclarer', exact=True); wait('Que voulez-vous composter'); tap('Marc de café et thé'); shot('04-declaration')
 for _ in range(2): swipe()
@@ -59,6 +66,6 @@ tap('Apprendre', exact=True, scroll=False, last=True); wait('déchet organique')
 tap('Profil', exact=True, scroll=False, last=True); shot('13-profil'); tap('Voir ma contribution'); wait('Historique'); shot('14-contribution'); back()
 tap('Notifications'); wait('Collecte'); shot('15-notifications'); back()
 tap('Se déconnecter'); tap('Se déconnecter', last=True); wait('Créer un compte'); tap('Créer un compte'); shot('16-inscription'); back()
-tap('Adresse e-mail'); type_('agriculteur@demo.composteplus.test'); hide(); tap('Mot de passe', exact=True); type_('Demo2026!'); hide(); tap('Se connecter', exact=True); wait('Compost disponible'); shot('17-beneficiaire')
+email('agriculteur@demo.composteplus.test'); tap('Mot de passe', exact=True); type_('Demo2026!'); hide(); tap('Se connecter', exact=True); wait('Compost disponible'); shot('17-beneficiaire')
 assert 'FATAL EXCEPTION' not in adb('logcat', '-d', '-b', 'crash'), 'Plantage détecté'
 print('Essai Android réussi')
