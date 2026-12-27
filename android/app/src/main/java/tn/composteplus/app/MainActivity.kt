@@ -3,7 +3,9 @@ package tn.composteplus.app
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
+import android.graphics.Color
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import java.util.Locale
@@ -20,7 +22,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // L'interface est toujours claire, même si le téléphone est en mode sombre.
+        val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         setContent { CompostePlusTheme { App() } }
     }
 }

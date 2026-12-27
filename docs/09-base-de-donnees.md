@@ -1,6 +1,6 @@
 # 9. Conception de la base de données
 
-PostgreSQL 16, 26 tables. Le schéma complet se trouve dans `backend/migrations/001_schema.sql`.
+PostgreSQL 16, 29 tables (les trois tables de la mascotte sont décrites au [chapitre 17](17-mascotte.md)). Le schéma complet se trouve dans `backend/migrations/001_schema.sql`.
 
 ## Modèle relationnel
 

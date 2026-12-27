@@ -1,10 +1,10 @@
 # 14. Tests
 
-Résultats obtenus le 26/12/2026 avec Node.js 22 et PostgreSQL 16.
+Résultats obtenus les 26 et 27/12/2026 avec Node.js 22 et PostgreSQL 16.
 
 | Niveau | Outil | Résultat |
 |---|---|---|
-| API et règles métier | Vitest, Supertest, vrai PostgreSQL | **50 tests réussis sur 50** |
+| API et règles métier | Vitest, Supertest, vrai PostgreSQL | **55 tests réussis sur 55** |
 | Parcours complet en 10 étapes | Playwright, base vierge | **Réussi**, sans erreur technique |
 | Couche réseau Android | Compilateur Kotlin, exécution contre l'API réelle | **29 vérifications réussies sur 29** |
 | Application Android | GitHub Actions, émulateur Android 14 relié à l'API réelle | **Réussi** : connexion, déclaration, demande de collecte, 17 écrans parcourus, aucun plantage |
@@ -25,6 +25,7 @@ Résultats obtenus le 26/12/2026 avec Node.js 22 et PostgreSQL 16.
 | Compostage | Création, apports, dépassement, suivi, ordre des étapes, clôture, rendement |
 | Distribution | Enregistrement, dépassement, stock restant, distributions simultanées, protection par la base |
 | Tableau de bord | Cinq quantités distinctes, filtres de dates, type, statut, centre et catégorie, données confirmées uniquement |
+| Mascotte | Étapes fondées sur les quantités confirmées, série de jours, objectif, badges, accès réservé |
 | Rapports | Neuf rapports en trois formats, neutralisation des formules CSV |
 
 ## Relancer les tests

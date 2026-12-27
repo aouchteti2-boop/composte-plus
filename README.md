@@ -38,3 +38,4 @@ Détails dans le [guide d'installation](docs/15-installation.md). Comptes de dé
 14. [Tests](docs/14-tests.md)
 15. [Installation et déploiement](docs/15-installation.md)
 16. [Guide d'utilisation](docs/16-guide-utilisateur.md)
+17. [Dawra, la mascotte](docs/17-mascotte.md)
