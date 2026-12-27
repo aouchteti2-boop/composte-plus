@@ -27,3 +27,4 @@
 @media (max-width: 480px) { header .lang span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } header .lp-brand { font-size: 1rem; gap: 8px; } header .lp-in { gap: 6px; } }
 @media (max-width: 480px) { .lp-nav .lp-in > * { flex: none; } .lp-nav .lp-in > .lang { margin-inline: auto 0; padding: 10px; } .lp-nav .lang svg { width: 21px; height: 21px; } .lp-nav .btn { padding-inline: 12px; font-size: .9rem; } .lp-nav .lp-brand img { width: 36px; height: 36px; } }
 @media (max-width: 480px) { header.lp-nav > .lp-in { gap: 4px; } }
+.lp-nav nav a { white-space: nowrap; } @media (max-width: 1140px) { .lp-nav nav { display: none; } }
