@@ -4,12 +4,13 @@ on:
   push: { branches: [main], paths: ['android/**', '.github/workflows/android.yml'] }
   workflow_dispatch:
 permissions: { contents: write }
-concurrency: { group: essai-android, cancel-in-progress: true }
+concurrency: { group: diag, cancel-in-progress: true }
 
 jobs:
   essai:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    strategy: { fail-fast: false, matrix: { include: [{api: 34, cible: google_apis}, {api: 34, cible: default}, {api: 33, cible: google_apis}, {api: 30, cible: default}] } }
     services:
       postgres:
         image: postgres:16-alpine
@@ -37,25 +38,19 @@ jobs:
       - name: Essayer l'application
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
-          target: google_apis
+          target: ${{ matrix.cible }}
           profile: pixel_6
           disable-animations: true
           cores: 4
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
           working-directory: android/essai
-          script: adb install -r ../app/build/outputs/apk/debug/app-debug.apk && python3 essai.py
-      - name: Conserver les captures
+          script: adb install -r ../app/build/outputs/apk/debug/app-debug.apk && (adb logcat -v time > /tmp/logcat.txt & python3 essai.py)
+      - name: Journaux
         if: always()
         run: |
-          cd android/essai/captures && cp /tmp/api.log api.txt || true
-          git init -q -b captures && git add -A && git -c user.name=ci -c user.email=ci@example.com commit -qm "Captures de l'essai Android"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" captures
-      - name: Publier l'APK
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk composte-plus.apk
-          gh release delete essai --cleanup-tag -y || true
-          gh release create essai composte-plus.apk --prerelease --target "$GITHUB_SHA" --title "COMPOSTE PLUS pour Android (version d'essai)" --notes "APK de développement, essayé automatiquement sur un émulateur Android 14."
+          free -m; sudo dmesg | grep -iE 'oom|killed|segfault|trap|qemu' | tail -20
+          echo "== application"; grep -E 'AndroidRuntime|FATAL|ANR in|libc *:|DEBUG *:|OutOfMemory' /tmp/logcat.txt | tail -30
+          echo "== fin du journal"; tail -25 /tmp/logcat.txt
