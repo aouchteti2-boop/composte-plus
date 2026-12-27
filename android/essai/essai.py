@@ -46,7 +46,7 @@ before = api('/declarations', token)['total']
 adb('shell', 'am', 'start', '-W', '-n', 'tn.composteplus.app.debug/tn.composteplus.app.MainActivity')
 wait('Se connecter', 60); shot('01-connexion')
 tap('Adresse e-mail'); type_('citoyen@demo.composteplus.test'); hide(); tap('Mot de passe', exact=True); type_('Demo2026!'); hide(); tap('Se connecter', exact=True)
-wait('Bonjour Amira'); wait('nouveau'); shot('02a-dawra-badge'); tap('Continuer', exact=True); wait('Pesé et confirmé'); shot('02-accueil'); swipe(); swipe(); shot('03-accueil-suite'); swipe(False); swipe(False); swipe(False)
+wait('Continuer'); shot('02a-dawra-badge'); tap('Continuer', exact=True); wait('Bonjour Amira'); shot('02-accueil'); swipe(); swipe(); shot('03-accueil-suite'); swipe(False); swipe(False); swipe(False)
 tap('Déclarer', exact=True); wait('Que voulez-vous composter'); tap('Marc de café et thé'); shot('04-declaration')
 for _ in range(2): swipe()
 tap('5 kg', exact=True); shot('05-declaration-suite'); tap('Enregistrer la déclaration'); wait('Déclaration enregistrée'); shot('05b-dawra-declaration'); tap('Continuer', exact=True); wait('Demander la collecte'); shot('06-detail-declaration')
